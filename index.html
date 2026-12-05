@@ -648,13 +648,13 @@ document.addEventListener('click',async e=>{
   logAct('added Kiswahili to products');t.disabled=false;t.textContent="Add Kiswahili to products that don't have it";toast('Kiswahili added')}
 });
 
-const isWm=u=>/^data:image\/[a-z]+;lf=1;/i.test(u||'');
+const WM_SINCE=Date.UTC(2026,11,5,14,0),isWm=(u,at)=>/^data:image\/[a-z]+;lf=1;/i.test(u||'')||(String(u||'').startsWith('data:')&&at&&at.toMillis&&at.toMillis()>=WM_SINCE);
 const wmFromUrl=src=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=async()=>{try{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);await stamp(c,null);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u.replace('data:image/jpeg;base64,','data:image/jpeg;lf=1;base64,'))}catch(x){no(x)}};im.onerror=no;im.src=src});
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-wmold]');if(!t||!fb||!S.user)return;
  t.disabled=true;let done=0,skip=0;const label=t.textContent;
  try{
-  const ps=S.products.filter(p=>p.img&&!isWm(p.img)),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!isWm(d.data().img)),all=ps.length+xs.length;
+  const ps=S.products.filter(p=>p.img&&!isWm(p.img,p.updatedAt)),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!isWm(d.data().img,d.data().updatedAt)),all=ps.length+xs.length;
   if(!all){toast('All photos already have the watermark');return}
   for(const p of ps){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(p.img);await setDoc(doc(fb.db,'products',p.id),{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
   for(const d of xs){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(d.data().img);await setDoc(d.ref,{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
