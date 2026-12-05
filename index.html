@@ -523,7 +523,7 @@ V.manage=()=>{
   <div class="btns"><button class="btn b-acc">Save product</button><button type="button" class="btn b-ghost" data-pnew>Clear form</button></div></form>
  <div class="sec"><h2>Products</h2><button class="btn b-ghost" id="seed" data-seed ${missingStarters().length&&S.live?'':'hidden'}>Restore the original photos</button></div>
  <div class="panel" id="plist">${prodRows()}</div>
- <p style="margin:10px 0 0"><button type="button" class="btn b-ghost" data-trall>Add Kiswahili to products that don't have it</button></p>
+ <p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn b-ghost" data-wmold>Add the LF watermark to older photos</button><button type="button" class="btn b-ghost" data-trall>Add Kiswahili to products that don't have it</button></p>
  <div id="adminextra">${S.statsHTML+S.revHTML+S.fbkHTML||'<p class="muted">Loading stats, reviews and comments…</p>'}</div>
  ${S.role!=='admin'?`<form class="panel" id="cp" style="margin-top:16px"><h3>Change the owner PIN</h3><label>New PIN (at least 6 digits)<input name="p" type="password" inputmode="numeric" pattern="[0-9]{6,12}" required autocomplete="new-password"></label><label>Repeat new PIN<input name="p2" type="password" inputmode="numeric" pattern="[0-9]{6,12}" required autocomplete="new-password"></label><button class="btn b-wal">Change PIN</button></form>`:''}
  ${isGoogleAdmin()?`<div id="sec">${secHTML()}</div>`:''}</div>`;
@@ -545,7 +545,7 @@ if(lg){const L=Math.round(s*.17),sw=48,shh=Math.max(8,Math.round(48*h/w)),tc=doc
 const kx=sw/w,ky=shh/h,m=f,best={sc:1e18};for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){const X=m+(w-L-2*m)*i/8,Y=m+(h-L-2*m)*j/8;if(X<sx+bw&&X+L>sx&&Y<sy+bh&&Y+L>sy)continue;if(box&&X<box.x+box.w&&X+L>box.x&&Y<box.y+box.h&&Y+L>box.y)continue;let e=0,n=0;for(let y=Math.floor(Y*ky);y<Math.min(shh,Math.ceil((Y+L)*ky));y++)for(let x=Math.floor(X*kx);x<Math.min(sw,Math.ceil((X+L)*kx));x++){e+=E[y*sw+x];n++}const dx=(X+L/2-w/2)/w,dy=(Y+L/2-h/2)/h,mid=Math.max(0,.35-Math.hypot(dx,dy))*120,sc=e/Math.max(1,n)+mid;if(sc<best.sc)Object.assign(best,{sc,X,Y})}
 if(best.sc<1e18){const bg=look(best.X,best.Y,L,L);g.save();g.globalAlpha=bg.m>150?.42:.5;g.drawImage(lg,best.X,best.Y,L,L);g.restore()}}
 g.save();g.textBaseline='middle';const pad=f*.6,cy=sy+bh/2;let x=sx+pad;if(lg){g.globalAlpha=.9;g.drawImage(lg,x,cy-q/2,q,q);x+=q+f*.35}g.globalAlpha=.92;g.lineWidth=Math.max(2,f*.16);g.strokeStyle=light?'rgba(255,246,232,.8)':'rgba(30,16,6,.75)';g.fillStyle=light?'#3a2416':'#fff6e8';g.textAlign='left';g.strokeText(t,x,cy);g.fillText(t,x,cy);g.restore()};
-const shrink=(file,wm,focus)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let box=null;if(wm&&focus){try{box=await findProduct(c);if(box)spotlight(c,box)}catch(x){box=null}}if(wm)await stamp(c,box);let q=.75,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}res(u)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
+const shrink=(file,wm,focus)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let box=null;if(wm&&focus){try{box=await findProduct(c);if(box)spotlight(c,box)}catch(x){box=null}}if(wm)await stamp(c,box);let q=.75,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}if(wm)u=u.replace('data:image/jpeg;base64,','data:image/jpeg;lf=1;base64,');res(u)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
 
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t||!fb)return;const d=t.dataset;
@@ -646,6 +646,20 @@ document.addEventListener('click',async e=>{
   t.disabled=true;let n=0;for(const p of todo){t.textContent=`Translating ${++n} of ${todo.length}…`;
    try{const r=await translateSw(p.name,p.desc);await setDoc(doc(fb.db,'products',p.id),{name_sw:String(r.name_sw||'').slice(0,80),desc_sw:String(r.description_sw||'').slice(0,600),updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true})}catch(x){toast(errMsg(x))}}
   logAct('added Kiswahili to products');t.disabled=false;t.textContent="Add Kiswahili to products that don't have it";toast('Kiswahili added')}
+});
+
+const isWm=u=>/^data:image\/[a-z]+;lf=1;/i.test(u||'');
+const wmFromUrl=src=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=async()=>{try{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);await stamp(c,null);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u.replace('data:image/jpeg;base64,','data:image/jpeg;lf=1;base64,'))}catch(x){no(x)}};im.onerror=no;im.src=src});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-wmold]');if(!t||!fb||!S.user)return;
+ t.disabled=true;let done=0,skip=0;const label=t.textContent;
+ try{
+  const ps=S.products.filter(p=>p.img&&!isWm(p.img)),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!isWm(d.data().img)),all=ps.length+xs.length;
+  if(!all){toast('All photos already have the watermark');return}
+  for(const p of ps){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(p.img);await setDoc(doc(fb.db,'products',p.id),{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
+  for(const d of xs){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(d.data().img);await setDoc(d.ref,{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
+  S.photos={};logAct('watermarked older photos');toast(`Watermark added to ${done} photo${done===1?'':'s'}`+(skip?`, ${skip} could not be changed`:''));
+ }catch(x){toast(errMsg(x))}finally{t.disabled=false;t.textContent=label}
 });
 
 /* ===== Stats, reviews and private comments ===== */
