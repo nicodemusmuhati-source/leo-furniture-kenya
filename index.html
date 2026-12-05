@@ -64,7 +64,7 @@ button{cursor:pointer}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 15px;min-height:44px}
 .chip.on{background:var(--wal);color:#fff;border-color:var(--wal)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}@media(min-width:760px){.pop{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:759px){.pop>:nth-child(n+5){display:none}.pop{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.pop{grid-template-columns:1fr}}
 .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.lb .toprow h3{margin:0}.flip{border:1.5px solid #7a4a2a;background:#fff;color:#5a3920;border-radius:999px;padding:7px 14px;min-height:38px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}.flip:hover{background:#f6efe6}
 .gal{position:relative;border-radius:18px;overflow:hidden;background:#ece5dc}
 .gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.gtrack::-webkit-scrollbar{display:none}
@@ -267,7 +267,7 @@ home:()=>`<section class="hero"><img class="board" src="/img/leo-furniture-whats
  <div class="wrap"><div class="sec" id="s-make"><h2>${L('What we make','Tunachotengeneza')}</h2></div>
  <div class="run" id="run" aria-label="${L('What we make – swipe to see more','Tunachotengeneza – swipe kuona zaidi')}"><div class="runtrack">${[0,1].map(k=>CATS.map(([c])=>`<button class="tile" data-cat="${c}" ${k?'aria-hidden="true" tabindex="-1"':''}><img src="${CATPIC[c]}" alt="${catName(c)} – Leo Furniture" loading="lazy" decoding="async"><b>${catName(c)}</b></button>`).join('')).join('')}</div></div>
  <div class="sec" id="s-popular"><h2>${L('Showroom Store','Pekua Showroom')}</h2><button class="link" data-go="shop" data-all>${L('See all','Ona zote')}</button></div>
- <div class="grid">${S.products.slice(0,4).map(card).join('')}</div>
+ <div class="grid pop">${S.products.slice(0,6).map(card).join('')}</div>
  ${S.products.length>4?`<div style="text-align:center;margin:16px 0 4px"><button class="btn b-acc" data-go="shop" data-all>${L(`See all products (${S.products.length})`,`Ona fanicha zote (${S.products.length})`)}</button></div>`:''}
  <div class="sec" id="s-ideas"><h2>${L('Design ideas','Chagua Designs')}</h2></div>
  <p class="muted" style="margin:-4px 0 10px">${L('Like a style? Vincent can make a similar piece to order, in your size and colour. These are sample photos for ideas, not pieces from our workshop.','Umependa design? Vincent anaweza kukutengenezea kama hii, kwa size na rangi unayotaka. Hizi ni picha za mfano tu, si kazi ya workshop yetu.')}</p>
