@@ -288,7 +288,7 @@ shop:()=>{const q=S.q.toLowerCase();const ps=S.products.filter(p=>(S.cat==='all'
 item:()=>{const p=S.products.find(x=>x.id===S.item);if(!p)return V.shop();
  const msg=prodMsg(p);
  return `<div class="wrap"><div class="toprow"><button class="link" data-go="shop" style="padding-left:0">${L('← Back to shop','← Rudi kwa Duka')}</button>${flipBtn()}</div>
- <div class="detail">${gallery(p)}<div style="display:grid;gap:12px;align-content:start">
+ <div class="detail"><div style="display:grid;gap:10px;align-content:start;align-self:start;min-width:0">${gallery(p)}<button class="btn b-ghost" data-dlphoto style="justify-self:start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"></path></svg> ${L('Download this photo','Pakua picha hii')}</button></div><div style="display:grid;gap:12px;align-content:start">
  <span class="muted">${catName(p.cat)}</span><h1 style="font-size:32px">${esc(PN(p))}</h1>
  <span class="price" style="font-size:24px">${money(p.kes)}</span>
  <p style="margin:0">${esc(PD(p))}</p><p class="muted" style="margin:0">${L('Size','Size')}: ${esc(p.size)} · ${L('Colours, wood and fabric can be changed to your taste.','Rangi, mbao na kitambaa unachagua mwenyewe.')}</p>
@@ -703,6 +703,14 @@ document.addEventListener('click',async e=>{
   S.photos={};logAct('enhanced older photos');toast(`Enhanced ${done} photo${done===1?'':'s'}`+(skip?`, ${skip} could not be changed`:''));
  }catch(x){toast(errMsg(x))}finally{t.disabled=false;t.textContent=label}
 });
+
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-dlphoto]');if(!t)return;const p=S.products.find(x=>x.id===S.item);if(!p)return;
+ const imgs=allPics(p),tr=$('#gtrack'),i=tr?Math.max(0,Math.min(imgs.length-1,Math.round(tr.scrollLeft/tr.clientWidth))):0,src=imgs[i];if(!src)return;t.disabled=true;
+ try{const im=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=src});const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);
+  if(!/^data:image\/[a-z]+(;[^;,]*)*;lf=\d[;,]/i.test(src))await stamp(c,null);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92)),a=document.createElement('a'),nm=String(PN(p)).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'photo';
+  a.href=URL.createObjectURL(blob);a.download=`leo-furniture-${nm}${imgs.length>1?'-'+(i+1):''}.jpg`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast(L('Photo downloaded','Picha imepakuliwa'))
+ }catch(x){toast(L('Could not download this photo','Imeshindwa kupakua picha hii'))}finally{t.disabled=false}});
 
 /* ===== Stats, reviews and private comments ===== */
 Object.assign(S,{reviews:[],statsHTML:'',revHTML:'',fbkHTML:''});
