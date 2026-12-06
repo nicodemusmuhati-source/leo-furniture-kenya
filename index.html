@@ -535,7 +535,7 @@ V.manage=()=>{
 let WMLOGO=null;const wmLogo=()=>WMLOGO||(WMLOGO=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='/img/leo-furniture-icon-v2.png'}));
 const FOCUS_PROMPT='Find the main piece (or set) of furniture for sale in this photo. Reply only with JSON {"box":[ymin,xmin,ymax,xmax]} using 0-1000 coordinates that tightly cover the whole furniture, including legs, doors and cushions. If there is no clear furniture, reply {"box":null}.';
 async function findProduct(c){if(!fb||!('filter' in CanvasRenderingContext2D.prototype))return null;const url=c.toDataURL('image/jpeg',.7),part={inlineData:{data:url.split(',')[1],mimeType:'image/jpeg'}},models=await aiModel();
- for(const md of models){try{const r=await Promise.race([md.generateContent([FOCUS_PROMPT,part]),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),15000))]);const o=JSON.parse(r.response.text().replace(/^```(json)?|```$/g,'').trim()),b=o&&o.box;
+ for(const md of models.slice(-1)){try{const r=await Promise.race([md.generateContent([FOCUS_PROMPT,part]),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),8000))]);const o=JSON.parse(r.response.text().replace(/^```(json)?|```$/g,'').trim()),b=o&&o.box;
   if(!Array.isArray(b)||b.length!==4)return null;let[y0,x0,y1,x1]=b.map(Number);if(![y0,x0,y1,x1].every(isFinite)||y1<=y0||x1<=x0)return null;const W=c.width,H=c.height,px=.04;
   x0=Math.max(0,x0/1000-px)*W;x1=Math.min(1,x1/1000+px)*W;y0=Math.max(0,y0/1000-px)*H;y1=Math.min(1,y1/1000+px)*H;const a=(x1-x0)*(y1-y0)/(W*H);if(a>.85||a<.04)return null;return{x:x0,y:y0,w:x1-x0,h:y1-y0}}catch(x){}}return null}
 function spotlight(c,b){const W=c.width,H=c.height,s=Math.min(W,H),bl=document.createElement('canvas');bl.width=W;bl.height=H;const g=bl.getContext('2d');g.filter=`blur(${Math.max(2,s*.006)}px) saturate(.72) brightness(.9)`;g.drawImage(c,0,0);g.filter='none';
@@ -590,14 +590,18 @@ document.addEventListener('submit',async e=>{
   if(f.id==='pinf'){let u='owner';try{const L=await getDoc(doc(fb.db,'public','login'));if(L.exists()&&L.data().pinUser)u=L.data().pinUser}catch(x){}await signInWithEmailAndPassword(fb.auth,`${u}@${DOMAIN}`,f.p.value)}
   else if(f.id==='pf'){
    if(f.pmode.value==='set'&&!(priceFromForm(f)>0)){toast('Type the price in KES, e.g. 45,000, or choose Ask for price');f.kes.focus();return}
-   const id=f.pid.value||('p'+Date.now().toString(36)),old=S.products.find(p=>p.id===id&&f.pid.value);
-   let img=old&&old.img||'';if(f.img.files[0])img=await shrink(f.img.files[0],1,f.focus&&f.focus.checked,f.enh&&f.enh.checked);
-   if((!f.name_sw.value.trim()||!f.desc_sw.value.trim())&&f.name.value.trim()){try{const t=await translateSw(f.name.value,f.desc.value);if(!f.name_sw.value.trim())f.name_sw.value=t.name_sw||'';if(!f.desc_sw.value.trim())f.desc_sw.value=t.description_sw||''}catch(x){}}
-   let pics=old&&old.pics||0;const nf=[...(f.more.files||[])].slice(0,8);
-   if(nf.length){toast(`Uploading ${nf.length} extra photo${nf.length>1?'s':''}…`);if(!Array.isArray(S.photos[id]))S.photos[id]=[];let o=S.photos[id].length;for(const file of nf){const u=await shrink(file,1,f.focus&&f.focus.checked,f.enh&&f.enh.checked);const r=await addDoc(collection(fb.db,'photos'),{pid:id,img:u,order:++o,updatedAt:serverTimestamp(),updatedBy:S.user.uid});S.photos[id].push({id:r.id,img:u,order:o})}pics=S.photos[id].length}
+   const id=f.pid.value||('p'+Date.now().toString(36)),old=S.products.find(p=>p.id===id&&f.pid.value),sb=f.querySelector('button.b-acc'),sbt=sb&&sb.textContent,fo=f.focus&&f.focus.checked,en=f.enh&&f.enh.checked,nf=[...(f.more.files||[])].slice(0,8),np=(f.img.files[0]?1:0)+nf.length;
+   if(sb){sb.disabled=true;sb.textContent=np?`Saving… preparing ${np} photo${np>1?'s':''}`:'Saving…'}
+   try{
+   const needSw=(!f.name_sw.value.trim()||!f.desc_sw.value.trim())&&f.name.value.trim();
+   const [img0,tr,extra]=await Promise.all([f.img.files[0]?shrink(f.img.files[0],1,fo,en):Promise.resolve(null),needSw?translateSw(f.name.value,f.desc.value).catch(()=>null):Promise.resolve(null),Promise.all(nf.map(file=>shrink(file,1,fo,en)))]);
+   let img=img0||(old&&old.img)||'';
+   if(tr){if(!f.name_sw.value.trim())f.name_sw.value=tr.name_sw||'';if(!f.desc_sw.value.trim())f.desc_sw.value=tr.description_sw||''}
+   let pics=old&&old.pics||0;
+   if(extra.length){if(sb)sb.textContent='Saving… uploading photos';if(!Array.isArray(S.photos[id]))S.photos[id]=[];let o=S.photos[id].length;const rs=await Promise.all(extra.map(u=>addDoc(collection(fb.db,'photos'),{pid:id,img:u,order:++o,updatedAt:serverTimestamp(),updatedBy:S.user.uid}).then(r=>({id:r.id,img:u,order:o}))));rs.sort((a,b)=>a.order-b.order).forEach(x=>S.photos[id].push(x));pics=S.photos[id].length}
    const data={pics,name:f.name.value.trim(),name_sw:f.name_sw.value.trim().slice(0,80),desc_sw:f.desc_sw.value.trim().slice(0,600),cat:f.cat.value,desc:f.desc.value.trim(),size:f.size.value.trim(),kes:priceFromForm(f),img,order:old&&typeof old.order==='number'?old.order:-Date.now(),updatedAt:serverTimestamp(),updatedBy:S.user.uid};
    await setDoc(doc(fb.db,'products',id),data);logAct(old?'edited':'added',data.name);
-   S.editing=null;f.reset();f.pid.value='';$('#xph').innerHTML='';$('#ft').textContent='Add a product';toast(old?'Product updated':'Product added')}
+   S.editing=null;f.reset();f.pid.value='';$('#xph').innerHTML='';$('#ft').textContent='Add a product';toast(old?'Product updated':'Product added')}finally{if(sb){sb.disabled=false;sb.textContent=sbt}}}
   else if(f.id==='nf'){
    if(f.p.value!==f.p2.value)throw {code:'x',m:'The two PINs do not match.'};
    const u='owner'+Date.now().toString(36),sec=initializeApp(CFG,'sec'+Date.now()),sa=getAuth(sec);
