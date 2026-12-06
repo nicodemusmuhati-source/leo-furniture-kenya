@@ -68,7 +68,7 @@ button{cursor:pointer}
 .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.lb .toprow h3{margin:0}.flip{border:1.5px solid #7a4a2a;background:#fff;color:#5a3920;border-radius:999px;padding:7px 14px;min-height:38px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}.flip:hover{background:#f6efe6}
 .gal{position:relative;border-radius:18px;overflow:hidden;background:#ece5dc}
 .gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.gtrack::-webkit-scrollbar{display:none}
-.gslide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/3}.gslide img{width:100%;height:100%;object-fit:contain;display:block;background:#ece5dc}
+.gslide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:1/1;position:relative;overflow:hidden;background:#ece5dc}.gslide img{position:relative;width:100%;height:100%;object-fit:contain;display:block}.gslide img.gbg{position:absolute;inset:0;object-fit:cover;filter:blur(22px) brightness(.78) saturate(1.1);transform:scale(1.15)}.detail>.gal{align-self:start}
 .garr{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:#3a2416cc;color:#fff;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .gprev{left:8px}.gnext{right:8px}
 .gcount{position:absolute;left:10px;top:10px;background:#3a2416d9;color:#fff6e8;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px}
@@ -400,7 +400,7 @@ const allPics=p=>[p.img,...(Array.isArray(S.photos[p.id])?S.photos[p.id].map(x=>
 const gallery=p=>{if(fb&&p.pics&&!S.photos[p.id])loadPhotos(p.id);const imgs=allPics(p);
  if(imgs.length<2)return `<div class="pic">${pic(p)}${p.pics&&S.photos[p.id]==='loading'?`<span class="gcount">${L('Loading more photos…','Picha zaidi zinakuja…')}</span>`:''}</div>`;
  const alt=esc(PN(p));
- return `<div class="gal" data-n="${imgs.length}"><div class="gtrack" id="gtrack">${imgs.map((u,i)=>`<div class="gslide"><img src="${u}" alt="${alt} – ${L('photo','picha')} ${i+1}" ${i?'loading="lazy"':''} decoding="async"></div>`).join('')}</div>
+ return `<div class="gal" data-n="${imgs.length}"><div class="gtrack" id="gtrack">${imgs.map((u,i)=>`<div class="gslide"><img class="gbg" src="${u}" alt="" aria-hidden="true" ${i?'loading="lazy"':''}><img src="${u}" alt="${alt} – ${L('photo','picha')} ${i+1}" ${i?'loading="lazy"':''} decoding="async"></div>`).join('')}</div>
  <button class="garr gprev" data-gnav="-1" aria-label="${L('Previous photo','Picha iliyopita')}">‹</button><button class="garr gnext" data-gnav="1" aria-label="${L('Next photo','Picha inayofuata')}">›</button>
  <span class="gcount" id="gcount">1 / ${imgs.length} · ${L('swipe to see more','swipe kuona zaidi')}</span>
  <div class="gdots">${imgs.map((_,i)=>`<button data-gdot="${i}" class="${i?'':'on'}" aria-label="${L('Photo','Picha')} ${i+1}"></button>`).join('')}</div></div>`};
@@ -515,6 +515,7 @@ V.manage=()=>{
    <label>Price in KES<input name="kes" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 45,000" disabled></label>
   </fieldset>
   <label>Main photo<input name="img" type="file" accept="image/*"></label>
+  <label style="display:flex;align-items:center;gap:10px;font-weight:400"><input type="checkbox" name="enh" checked style="width:22px;height:22px">Auto-enhance photos <span class="muted">(brighter, clearer colours, sharper)</span></label>
   <label style="display:flex;align-items:center;gap:10px;font-weight:400"><input type="checkbox" name="focus" checked style="width:22px;height:22px">Make the furniture stand out <span class="muted">(softens a busy background; the furniture itself is not changed)</span></label>
   <label>More photos: other sides and angles <span class="muted">(optional, you can pick several)</span><input name="more" type="file" accept="image/*" multiple></label>
   <div id="xph" class="xph"></div>
@@ -523,7 +524,7 @@ V.manage=()=>{
   <div class="btns"><button class="btn b-acc">Save product</button><button type="button" class="btn b-ghost" data-pnew>Clear form</button></div></form>
  <div class="sec"><h2>Products</h2><button class="btn b-ghost" id="seed" data-seed ${missingStarters().length&&S.live?'':'hidden'}>Restore the original photos</button></div>
  <div class="panel" id="plist">${prodRows()}</div>
- <p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn b-ghost" data-wmold>Add the LF watermark and Vincent's number to photos</button><button type="button" class="btn b-ghost" data-trall>Add Kiswahili to products that don't have it</button></p>
+ <p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn b-ghost" data-enold>Auto-enhance older photos</button><button type="button" class="btn b-ghost" data-wmold>Add the LF watermark and Vincent's number to photos</button><button type="button" class="btn b-ghost" data-trall>Add Kiswahili to products that don't have it</button></p>
  <div id="adminextra">${S.statsHTML+S.revHTML+S.fbkHTML||'<p class="muted">Loading stats, reviews and comments…</p>'}</div>
  ${S.role!=='admin'?`<form class="panel" id="cp" style="margin-top:16px"><h3>Change the owner PIN</h3><label>New PIN (at least 6 digits)<input name="p" type="password" inputmode="numeric" pattern="[0-9]{6,12}" required autocomplete="new-password"></label><label>Repeat new PIN<input name="p2" type="password" inputmode="numeric" pattern="[0-9]{6,12}" required autocomplete="new-password"></label><button class="btn b-wal">Change PIN</button></form>`:''}
  ${isGoogleAdmin()?`<div id="sec">${secHTML()}</div>`:''}</div>`;
@@ -542,11 +543,19 @@ const stamp=async(c,box,phoneOnly)=>{const g=c.getContext('2d'),w=c.width,h=c.he
 g.font=`800 ${f}px Arial,sans-serif`;const lh=f*1.3,q=f*lq,bh=Math.max(q,lh*T.length)+f*.8,bw=mw()+(lg?q+f*.4:0)+f*1.2,t=T[0];
 const look=(x,y,ww,hh)=>{const d=g.getImageData(Math.max(0,x|0),Math.max(0,y|0),Math.max(1,Math.min(ww,w)|0),Math.max(1,Math.min(hh,h)|0)).data;let m=0,v=0,n=0;for(let i=0;i<d.length;i+=16){const L=.3*d[i]+.59*d[i+1]+.11*d[i+2];m+=L;v+=L*L;n++}m/=n;return{m,v:v/n-m*m}};
 const spots=[[w-bw,h-bh,'r','b'],[0,h-bh,'l','b'],[w-bw,0,'r','t'],[0,0,'l','t']].map(p=>({p,...look(p[0],p[1],bw,bh)}));spots.sort((A,B)=>A.v-B.v);const S=spots[0],[sx,sy]=S.p,light=S.m>140;
-if(lg&&!phoneOnly){const L=Math.round(s*.17),sw=48,shh=Math.max(8,Math.round(48*h/w)),tc=document.createElement('canvas');tc.width=sw;tc.height=shh;const tg=tc.getContext('2d');tg.drawImage(c,0,0,sw,shh);const px=tg.getImageData(0,0,sw,shh).data,lum=(x,y)=>{const i=(y*sw+x)*4;return .3*px[i]+.59*px[i+1]+.11*px[i+2]},E=[];for(let y=0;y<shh;y++)for(let x=0;x<sw;x++){const l=lum(x,y);E.push(Math.abs(l-lum(Math.min(sw-1,x+1),y))+Math.abs(l-lum(x,Math.min(shh-1,y+1))))}
-const kx=sw/w,ky=shh/h,m=f,best={sc:1e18};for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){const X=m+(w-L-2*m)*i/8,Y=m+(h-L-2*m)*j/8;if(X<sx+bw&&X+L>sx&&Y<sy+bh&&Y+L>sy)continue;if(box&&X<box.x+box.w&&X+L>box.x&&Y<box.y+box.h&&Y+L>box.y)continue;let e=0,n=0;for(let y=Math.floor(Y*ky);y<Math.min(shh,Math.ceil((Y+L)*ky));y++)for(let x=Math.floor(X*kx);x<Math.min(sw,Math.ceil((X+L)*kx));x++){e+=E[y*sw+x];n++}const dx=(X+L/2-w/2)/w,dy=(Y+L/2-h/2)/h,mid=Math.max(0,.35-Math.hypot(dx,dy))*120,sc=e/Math.max(1,n)+mid;if(sc<best.sc)Object.assign(best,{sc,X,Y})}
-if(best.sc<1e18){const bg=look(best.X,best.Y,L,L);g.save();g.globalAlpha=bg.m>150?.8:.88;g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=Math.max(3,L*.06);g.shadowOffsetY=Math.max(1,L*.02);g.drawImage(lg,best.X,best.Y,L,L);g.restore()}}
+if(lg&&!phoneOnly){const L=Math.round(s*.24),X=(w-L)/2,Y=(h-L)/2;g.save();g.globalAlpha=.4;g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=L*.05;g.shadowOffsetY=L*.02;g.drawImage(lg,X,Y,L,L);g.restore();g.save();g.globalAlpha=.12;g.globalCompositeOperation='screen';const gr=g.createLinearGradient(X,Y,X,Y+L*.55);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.roundRect?g.roundRect(X+L*.03,Y+L*.03,L*.94,L*.5,L*.18):g.rect(X+L*.03,Y+L*.03,L*.94,L*.5);g.fill();g.restore()}
 g.save();g.textBaseline='middle';const pad=f*.6,cy=sy+bh/2;let x=sx+pad;if(lg){g.globalAlpha=.9;g.drawImage(lg,x,cy-q/2,q,q);x+=q+f*.4}g.globalAlpha=.94;g.lineWidth=Math.max(2,f*.16);g.strokeStyle=light?'rgba(255,246,232,.85)':'rgba(30,16,6,.78)';g.fillStyle=light?'#3a2416':'#fff6e8';g.textAlign='left';T.forEach((tx,i)=>{const y=cy+(i-(T.length-1)/2)*lh;g.strokeText(tx,x,y);g.fillText(tx,x,y)});g.restore()};
-const shrink=(file,wm,focus)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let box=null;if(wm&&focus){try{box=await findProduct(c);if(box)spotlight(c,box)}catch(x){box=null}}if(wm)await stamp(c,box);let q=.75,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}if(wm)u=u.replace('data:image/jpeg;base64,','data:image/jpeg;lf=2;base64,');res(u)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
+function enhance(c){const g=c.getContext('2d'),W=c.width,H=c.height,d=g.getImageData(0,0,W,H),p=d.data,N=W*H,hist=[new Uint32Array(256),new Uint32Array(256),new Uint32Array(256)];
+ for(let i=0;i<p.length;i+=4){hist[0][p[i]]++;hist[1][p[i+1]]++;hist[2][p[i+2]]++}
+ const pct=(h,q)=>{let a=0,t=N*q;for(let v=0;v<256;v++){a+=h[v];if(a>=t)return v}return 255},lo=[0,1,2].map(k=>pct(hist[k],.005)),hi=[0,1,2].map(k=>pct(hist[k],.995));
+ const L0=Math.min(...lo),L1=Math.max(...hi),mix=.55,lut=[0,1,2].map(k=>{const a=lo[k]*mix+L0*(1-mix),b=Math.max(a+40,hi[k]*mix+L1*(1-mix)),t=new Uint8ClampedArray(256);for(let v=0;v<256;v++)t[v]=(v-a)*255/(b-a);return t});
+ let sum=0;for(let i=0;i<p.length;i+=4){p[i]=lut[0][p[i]];p[i+1]=lut[1][p[i+1]];p[i+2]=lut[2][p[i+2]];sum+=.3*p[i]+.59*p[i+1]+.11*p[i+2]}
+ const mean=sum/N,gm=mean<100?.82:mean<120?.9:mean>175?1.08:1,gl=new Uint8ClampedArray(256);for(let v=0;v<256;v++)gl[v]=255*Math.pow(v/255,gm);
+ for(let i=0;i<p.length;i+=4){let r=gl[p[i]],G=gl[p[i+1]],b=gl[p[i+2]];const l=.3*r+.59*G+.11*b,sa=1.1;p[i]=l+(r-l)*sa;p[i+1]=l+(G-l)*sa;p[i+2]=l+(b-l)*sa}
+ g.putImageData(d,0,0);
+ if('filter' in CanvasRenderingContext2D.prototype){const b=document.createElement('canvas');b.width=W;b.height=H;const bg=b.getContext('2d');bg.filter='blur(1.2px)';bg.drawImage(c,0,0);const o=g.getImageData(0,0,W,H),q=bg.getImageData(0,0,W,H).data,op=o.data;for(let i=0;i<op.length;i+=4)for(let k=0;k<3;k++)op[i+k]=op[i+k]+.45*(op[i+k]-q[i+k]);g.putImageData(o,0,0)}}
+const markUrl=(u,add)=>{const m=u.match(/^data:image\/jpeg((?:;[^;,]*)*?);base64,/);if(!m)return u;const ps=m[1].split(';').filter(Boolean);for(const a of add)if(!ps.includes(a))ps.push(a);return 'data:image/jpeg;'+ps.join(';')+';base64,'+u.slice(m[0].length)};
+const shrink=(file,wm,focus,en)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(wm&&en){try{enhance(c)}catch(x){}}let box=null;if(wm&&focus){try{box=await findProduct(c);if(box)spotlight(c,box)}catch(x){box=null}}if(wm)await stamp(c,box);let q=.75,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}if(wm)u=markUrl(u,en?['lf=2','en=1']:['lf=2']);res(u)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
 
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t||!fb)return;const d=t.dataset;
@@ -570,10 +579,10 @@ document.addEventListener('submit',async e=>{
   else if(f.id==='pf'){
    if(f.pmode.value==='set'&&!(priceFromForm(f)>0)){toast('Type the price in KES, e.g. 45,000, or choose Ask for price');f.kes.focus();return}
    const id=f.pid.value||('p'+Date.now().toString(36)),old=S.products.find(p=>p.id===id&&f.pid.value);
-   let img=old&&old.img||'';if(f.img.files[0])img=await shrink(f.img.files[0],1,f.focus&&f.focus.checked);
+   let img=old&&old.img||'';if(f.img.files[0])img=await shrink(f.img.files[0],1,f.focus&&f.focus.checked,f.enh&&f.enh.checked);
    if((!f.name_sw.value.trim()||!f.desc_sw.value.trim())&&f.name.value.trim()){try{const t=await translateSw(f.name.value,f.desc.value);if(!f.name_sw.value.trim())f.name_sw.value=t.name_sw||'';if(!f.desc_sw.value.trim())f.desc_sw.value=t.description_sw||''}catch(x){}}
    let pics=old&&old.pics||0;const nf=[...(f.more.files||[])].slice(0,8);
-   if(nf.length){toast(`Uploading ${nf.length} extra photo${nf.length>1?'s':''}…`);if(!Array.isArray(S.photos[id]))S.photos[id]=[];let o=S.photos[id].length;for(const file of nf){const u=await shrink(file,1,f.focus&&f.focus.checked);const r=await addDoc(collection(fb.db,'photos'),{pid:id,img:u,order:++o,updatedAt:serverTimestamp(),updatedBy:S.user.uid});S.photos[id].push({id:r.id,img:u,order:o})}pics=S.photos[id].length}
+   if(nf.length){toast(`Uploading ${nf.length} extra photo${nf.length>1?'s':''}…`);if(!Array.isArray(S.photos[id]))S.photos[id]=[];let o=S.photos[id].length;for(const file of nf){const u=await shrink(file,1,f.focus&&f.focus.checked,f.enh&&f.enh.checked);const r=await addDoc(collection(fb.db,'photos'),{pid:id,img:u,order:++o,updatedAt:serverTimestamp(),updatedBy:S.user.uid});S.photos[id].push({id:r.id,img:u,order:o})}pics=S.photos[id].length}
    const data={pics,name:f.name.value.trim(),name_sw:f.name_sw.value.trim().slice(0,80),desc_sw:f.desc_sw.value.trim().slice(0,600),cat:f.cat.value,desc:f.desc.value.trim(),size:f.size.value.trim(),kes:priceFromForm(f),img,order:old&&typeof old.order==='number'?old.order:-Date.now(),updatedAt:serverTimestamp(),updatedBy:S.user.uid};
    await setDoc(doc(fb.db,'products',id),data);logAct(old?'edited':'added',data.name);
    S.editing=null;f.reset();f.pid.value='';$('#xph').innerHTML='';$('#ft').textContent='Add a product';toast(old?'Product updated':'Product added')}
@@ -649,8 +658,8 @@ document.addEventListener('click',async e=>{
   logAct('added Kiswahili to products');t.disabled=false;t.textContent="Add Kiswahili to products that don't have it";toast('Kiswahili added')}
 });
 
-const WM_SINCE=Date.UTC(2026,11,5,14,0),wmLevel=(u,at)=>{u=String(u||'');if(/^data:image\/[a-z]+;lf=2;/i.test(u))return 2;if(/^data:image\/[a-z]+;lf=1;/i.test(u)||(u.startsWith('data:')&&at&&at.toMillis&&at.toMillis()>=WM_SINCE))return 1;return 0};
-const wmFromUrl=(src,phoneOnly)=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=async()=>{try{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);await stamp(c,null,phoneOnly);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(u.replace('data:image/jpeg;base64,','data:image/jpeg;lf=2;base64,'))}catch(x){no(x)}};im.onerror=no;im.src=src});
+const WM_SINCE=Date.UTC(2026,11,5,14,0),wmLevel=(u,at)=>{u=String(u||'');if(/^data:image\/[a-z]+(;[^;,]*)*;lf=2[;,]/i.test(u))return 2;if(/^data:image\/[a-z]+(;[^;,]*)*;lf=1[;,]/i.test(u)||(u.startsWith('data:')&&at&&at.toMillis&&at.toMillis()>=WM_SINCE))return 1;return 0};
+const wmFromUrl=(src,phoneOnly)=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=async()=>{try{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);await stamp(c,null,phoneOnly);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}ok(markUrl(u,/;en=1[;,]/.test(src)?['lf=2','en=1']:['lf=2']))}catch(x){no(x)}};im.onerror=no;im.src=src});
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-wmold]');if(!t||!fb||!S.user)return;
  t.disabled=true;let done=0,skip=0;const label=t.textContent;
@@ -660,6 +669,18 @@ document.addEventListener('click',async e=>{
   for(const p of ps){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(p.img,wmLevel(p.img,p.updatedAt)===1);await setDoc(doc(fb.db,'products',p.id),{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
   for(const d of xs){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(d.data().img,wmLevel(d.data().img,d.data().updatedAt)===1);await setDoc(d.ref,{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
   S.photos={};logAct('watermarked older photos');toast(`Watermark added to ${done} photo${done===1?'':'s'}`+(skip?`, ${skip} could not be changed`:''));
+ }catch(x){toast(errMsg(x))}finally{t.disabled=false;t.textContent=label}
+});
+
+const isEn=u=>/^data:image\/[a-z]+(;[^;,]*)*;en=1[;,]/i.test(u||'');
+const enFromUrl=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);enhance(c);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}const m=String(src).match(/^data:image\/[a-z]+((?:;[^;,]*)*?);base64,/i);ok(markUrl(u,(m?m[1].split(';').filter(Boolean):[]).concat('en=1')))}catch(x){no(x)}};im.onerror=no;im.src=src});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-enold]');if(!t||!fb||!S.user)return;t.disabled=true;const label=t.textContent;let done=0,skip=0;
+ try{const ps=S.products.filter(p=>p.img&&!isEn(p.img)),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!isEn(d.data().img)),all=ps.length+xs.length;
+  if(!all){toast('All photos are already enhanced');return}
+  for(const p of ps){t.textContent=`Enhancing ${done+skip+1} of ${all}…`;try{await setDoc(doc(fb.db,'products',p.id),{img:await enFromUrl(p.img),updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
+  for(const d of xs){t.textContent=`Enhancing ${done+skip+1} of ${all}…`;try{await setDoc(d.ref,{img:await enFromUrl(d.data().img),updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
+  S.photos={};logAct('enhanced older photos');toast(`Enhanced ${done} photo${done===1?'':'s'}`+(skip?`, ${skip} could not be changed`:''));
  }catch(x){toast(errMsg(x))}finally{t.disabled=false;t.textContent=label}
 });
 
