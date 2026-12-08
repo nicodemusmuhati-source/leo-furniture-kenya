@@ -534,10 +534,10 @@ V.manage=()=>{
 };
 let WMLOGO=null;const wmLogo=()=>WMLOGO||(WMLOGO=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='/img/lf-wm.png'}));
 const FOCUS_PROMPT='Look at this furniture photo. Reply only with JSON {"box":[ymin,xmin,ymax,xmax],"plain":[ymin,xmin,ymax,xmax]} using 0-1000 coordinates. "box" tightly covers the whole main piece (or set) of furniture for sale, including legs, doors and cushions. "plain" is the largest plain, flat, featureless area ON that furniture (for example a closed plain door panel, a plain side board or a plain part of a headboard) where a small logo would NOT hide any handle, hinge, drawer, opening, shelf, carving, pattern, joint, cushion or other special feature. Use null for either one if there is none.';
-async function findProduct(c){if(!fb||!('filter' in CanvasRenderingContext2D.prototype))return null;const url=c.toDataURL('image/jpeg',.7),part={inlineData:{data:url.split(',')[1],mimeType:'image/jpeg'}},models=await aiModel();
- for(const md of models.slice(-1)){try{const r=await Promise.race([md.generateContent([FOCUS_PROMPT,part]),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),8000))]);const o=JSON.parse(r.response.text().replace(/^```(json)?|```$/g,'').trim()),b=o&&o.box;
+async function findProduct(c){if(!fb||!('filter' in CanvasRenderingContext2D.prototype))return null;const url=c.toDataURL('image/jpeg',.7),part={inlineData:{data:url.split(',')[1],mimeType:'image/jpeg'}};
+ try{const o=await aiAsk(AI_LITE,[FOCUS_PROMPT,part],{ms:9000,max:3}),b=o&&o.box;
   const W=c.width,H=c.height,rb=(v,px)=>{if(!Array.isArray(v)||v.length!==4)return null;let[y0,x0,y1,x1]=v.map(Number);if(![y0,x0,y1,x1].every(isFinite)||y1<=y0||x1<=x0)return null;x0=Math.max(0,x0/1000-px)*W;x1=Math.min(1,x1/1000+px)*W;y0=Math.max(0,y0/1000-px)*H;y1=Math.min(1,y1/1000+px)*H;return{x:x0,y:y0,w:x1-x0,h:y1-y0}};
-  let bx=rb(b,.04);if(bx){const a=bx.w*bx.h/(W*H);if(a>.85||a<.04)bx=null}return{box:bx,plain:rb(o.plain,0)}}catch(x){}}return null}
+  let bx=rb(b,.04);if(bx){const a=bx.w*bx.h/(W*H);if(a>.85||a<.04)bx=null}return{box:bx,plain:rb(o.plain,0)}}catch(x){}return null}
 function spotlight(c,b){const W=c.width,H=c.height,s=Math.min(W,H),bl=document.createElement('canvas');bl.width=W;bl.height=H;const g=bl.getContext('2d');g.filter=`blur(${Math.max(2,s*.006)}px) saturate(.72) brightness(.9)`;g.drawImage(c,0,0);g.filter='none';
  const fe=Math.max(8,s*.05),mk=document.createElement('canvas');mk.width=W;mk.height=H;const mg=mk.getContext('2d');mg.filter=`blur(${fe}px)`;mg.fillStyle='#000';mg.beginPath();mg.roundRect?mg.roundRect(b.x,b.y,b.w,b.h,fe):mg.rect(b.x,b.y,b.w,b.h);mg.fill();
  g.globalCompositeOperation='destination-out';g.drawImage(mk,0,0);g.globalCompositeOperation='source-over';c.getContext('2d').drawImage(bl,0,0)}
@@ -617,7 +617,7 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ===== AI photo suggestions (Gemini via Firebase AI Logic) ===== */
-let aiModels=null,lastPhoto=null;
+let lastPhoto=null;
 const AI_PROMPT=`You help Leo Furniture, a furniture workshop in Serem, Kenya, list products in its online shop.
 Look at the photo and identify the main furniture piece. Reply with JSON only:
 {"name": short product name a Kenyan furniture shop would use, 2 to 6 words, sentence case (e.g. "Classic coffee table", "Arched TV wall unit", "7-seater L-shaped sofa"),
@@ -630,30 +630,46 @@ Look at the photo and identify the main furniture piece. Reply with JSON only:
  "name_sw": the same name in simple everyday Kenyan Swahili mixed with English the way Kenyans talk (keep words like "wall unit", "sofa", "TV"),
  "description_sw": the same description in simple everyday Kenyan Swahili mixed with English, short and easy to read (keep names short and simple, e.g. "Wall unit ya TV"; drop design details from the name; avoid formal or rare Swahili words Kenyans may misread, such as "tao" or "samani"; say "fanicha"); if painted or upholstered end with "Inapatikana kwa rangi unayopenda."}
 Never mention price, never guess the wood species or exact dimensions. If there is no furniture in the photo, reply {"name":"","category":"custom","description":""}.`;
-async function aiModel(){
- if(aiModels)return aiModels;
- const m=await import(FB_CDN+'firebase-ai.js');
- const ai=m.getAI(fb.app,{backend:new m.GoogleAIBackend()});
- const cfg={generationConfig:{responseMimeType:'application/json',temperature:0.3}};
- aiModels=[m.getGenerativeModel(ai,{model:'gemini-3.6-flash',...cfg}),m.getGenerativeModel(ai,{model:'gemini-2.5-flash',...cfg})];
- return aiModels;
-}
+const AI_VISION=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash'],
+ AI_LITE=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.6-flash','gemini-3.8-flash','gemini-2.5-flash-lite','gemini-2.5-flash'];
+let aiMod=null,aiCache={},aiLastErr=null;const aiDead=new Set();
+const aiDay=()=>new Date(Date.now()-8*3600e3).toISOString().slice(0,10);// Google resets free quotas at midnight Pacific
+const aiFull=()=>{try{const o=JSON.parse(localStorage.lfAiFull||'{}');return o.d===aiDay()?o:{d:aiDay(),m:{}}}catch(x){return{d:aiDay(),m:{}}}};
+const aiMarkFull=n=>{try{const o=aiFull();o.m[n]=1;localStorage.lfAiFull=JSON.stringify(o)}catch(x){}};
+function aiKind(x){const t=String((x&&x.message)||x||'')+' '+JSON.stringify((x&&x.customErrorData)||{});
+ if(/slow/.test(t))return'slow';if(/429|RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(t))return'quota';if(/404|NOT_FOUND|not found|no longer available|is not supported/i.test(t))return'gone';
+ if(/app.?check|recaptcha|403|PERMISSION_DENIED|API_KEY|api key/i.test(t))return'blocked';if(/Failed to fetch|NetworkError|network|offline/i.test(t))return'net';return'other'}
+async function aiGet(name,json){const k=name+(json?'j':'t');if(aiCache[k])return aiCache[k];
+ if(!aiMod){aiMod=await import(FB_CDN+'firebase-ai.js');aiMod.ai=aiMod.getAI(fb.app,{backend:new aiMod.GoogleAIBackend()})}
+ return aiCache[k]=aiMod.getGenerativeModel(aiMod.ai,{model:name,generationConfig:json?{responseMimeType:'application/json',temperature:0.3}:{temperature:0.3}})}
+// Tries each free model in turn. Each model has its own free daily allowance, so a full or retired model is skipped instead of stopping everything.
+async function aiAsk(list,parts,{ms=20000,max=9,json=true}={}){let err=null,tried=0;const full=aiFull().m;
+ const order=list.filter(n=>!aiDead.has(n)&&!full[n]).concat(list.filter(n=>!aiDead.has(n)&&full[n]));
+ for(const n of order){if(tried++>=max)break;
+  for(let a=0;a<2;a++){try{const md=await aiGet(n,json);const r=await Promise.race([md.generateContent(parts),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]);
+    const txt=r.response.text();aiLastErr=null;return json?JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim()):txt}
+   catch(x){err=x;const k=aiKind(x);aiLastErr={k,m:n,t:String(x&&x.message||x).slice(0,160)};
+    if(k==='gone'){aiDead.add(n);break}
+    if(k==='quota'){if(a===0&&!/per day|PerDay|daily/i.test(aiLastErr.t)){await new Promise(ok=>setTimeout(ok,4000));continue}aiMarkFull(n);break}
+    break}}}
+ throw err||new Error('no model')}
+function aiWhy(){const e=aiLastErr||{};return{quota:'The free AI allowance is used up for now. It refills every day at 11:00 am Kenya time.',slow:'The AI took too long (slow internet or busy servers).',
+ net:'No internet connection reached the AI.',blocked:'The AI security check failed. Reload the page and try again.',gone:'The AI models did not answer.'}[e.k]||'The AI did not answer.'}
 async function suggestFromPhoto(file){
  const f=$('#pf'),hint=$('#aihint'),again=document.querySelector('[data-aiagain]');if(!f||!hint)return;
  lastPhoto=file;hint.textContent='Looking at the photo…';
  try{
   const url=await shrink(file),part={inlineData:{data:url.split(',')[1],mimeType:'image/jpeg'}};
-  const models=await aiModel();let out=null,err=null;
+  let out=null;
   const what=(f.what&&f.what.value||'').trim().slice(0,80),prompt=what?AI_PROMPT+`\nThe shop owner says this item is: "${what.replace(/["\\]/g,'')}". Trust this for the name and category, and describe what you see.`:AI_PROMPT;
-  for(const md of models){try{const r=await Promise.race([md.generateContent([prompt,part]),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),20000))]);out=JSON.parse(r.response.text().replace(/^```(json)?|```$/g,'').trim());break}catch(x){err=x}}
-  if(!out)throw err;
+  out=await aiAsk(AI_VISION,[prompt,part]);
   if(!out.name){hint.textContent='No furniture recognised in this photo. Please type the details.';return}
   const fill=(el,v)=>{if(v&&(!el.value.trim()||el.dataset.ai==='1')){el.value=String(v).slice(0,el.maxLength>0?el.maxLength:600);el.dataset.ai='1'}};
   fill(f.name,out.name);fill(f.desc,out.description);fill(f.name_sw,out.name_sw);fill(f.desc_sw,out.description_sw);
   if(CATS.some(c=>c[0]===out.category)&&(f.cat.dataset.ai==='1'||!f.pid.value)){f.cat.value=out.category;f.cat.dataset.ai='1'}
   hint.textContent='✨ Suggested from the photo. Check the name and description, change anything that is wrong, then add the price.';
   if(again)again.hidden=false;
- }catch(x){hint.textContent='Could not suggest details right now. Please type them yourself.';if(again)again.hidden=false}
+ }catch(x){hint.textContent='Could not suggest details right now. '+aiWhy()+' You can type the details yourself, or tap "Suggest again".';if(again)again.hidden=false}
 }
 document.addEventListener('change',e=>{const el=e.target;if(el.name==='img'&&el.closest('#pf')&&el.files[0]&&fb)suggestFromPhoto(el.files[0])});
 document.addEventListener('input',e=>{const el=e.target;if(el.closest&&el.closest('#pf')&&el.dataset.ai)delete el.dataset.ai});
@@ -661,17 +677,15 @@ document.addEventListener('change',e=>{if(e.target.name==='what'&&e.target.close
 document.addEventListener('click',e=>{if(e.target.closest('[data-aiagain]')&&lastPhoto){const f=$('#pf');['name','desc'].forEach(k=>{if(f[k].dataset.ai==='1')f[k].value=''});f.cat.dataset.ai='1';suggestFromPhoto(lastPhoto)}});
 
 async function translateSw(name,desc){
- const models=await aiModel();let err=null;
  const prompt=`Translate this furniture product listing from a Kenyan furniture shop into simple everyday Kenyan Swahili mixed with English the way Kenyans talk, as a Kenyan shop would write it. Keep names short and simple, e.g. "Wall unit ya TV". Avoid formal or rare Swahili words Kenyans may misread, such as "tao" or "samani"; say "fanicha". Keep loan words Kenyans commonly use (like "wall unit", "sofa", "TV") where they are clearer. Reply with JSON only: {"name_sw": "...", "description_sw": "..."}.
 Name: ${name}
 Description: ${desc||''}`;
- for(const md of models){try{const r=await md.generateContent(prompt);return JSON.parse(r.response.text().replace(/^```(json)?|```$/g,'').trim())}catch(x){err=x}}
- throw err;
+ return aiAsk(AI_LITE,[prompt],{ms:25000});
 }
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-aitr],[data-trall]');if(!t||!fb)return;
  if('aitr' in t.dataset){const f=$('#pf');if(!f.name.value.trim()){toast('Type the English name first');return}
-  t.textContent='Translating…';try{const r=await translateSw(f.name.value,f.desc.value);f.name_sw.value=r.name_sw||'';f.desc_sw.value=r.description_sw||'';toast('Kiswahili added. Check it, then save.')}catch(x){toast('Could not translate right now')}t.textContent='Translate English to Kiswahili'}
+  t.textContent='Translating…';try{const r=await translateSw(f.name.value,f.desc.value);f.name_sw.value=r.name_sw||'';f.desc_sw.value=r.description_sw||'';toast('Kiswahili added. Check it, then save.')}catch(x){toast('Could not translate right now. '+aiWhy())}t.textContent='Translate English to Kiswahili'}
  else{const todo=S.products.filter(p=>!p.name_sw||!p.desc_sw);if(!todo.length){toast('All products already have Kiswahili');return}
   t.disabled=true;let n=0;for(const p of todo){t.textContent=`Translating ${++n} of ${todo.length}…`;
    try{const r=await translateSw(p.name,p.desc);await setDoc(doc(fb.db,'products',p.id),{name_sw:String(r.name_sw||'').slice(0,80),desc_sw:String(r.description_sw||'').slice(0,600),updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true})}catch(x){toast(errMsg(x))}}
