@@ -643,9 +643,22 @@ async function aiGet(name,json){const k=name+(json?'j':'t');if(aiCache[k])return
  if(!aiMod){aiMod=await import(FB_CDN+'firebase-ai.js');aiMod.ai=aiMod.getAI(fb.app,{backend:new aiMod.GoogleAIBackend()})}
  return aiCache[k]=aiMod.getGenerativeModel(aiMod.ai,{model:name,generationConfig:json?{responseMimeType:'application/json',temperature:0.3}:{temperature:0.3}})}
 // Tries each free model in turn. Each model has its own free daily allowance, so a full or retired model is skipped instead of stopping everything.
+// Backup AI on Cloudflare (our own server, separate free daily allowance). Only for signed-in editors.
+let cfOff=false;
+async function cfAsk(parts,{ms=30000,json=true}={}){if(cfOff)throw new Error('cf-off');
+ const u=fb&&fb.auth&&fb.auth.currentUser;if(!u)throw new Error('cf-signin');
+ const text=parts.filter(x=>typeof x==='string').join('\n'),img=parts.find(x=>x&&x.inlineData);
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
+ try{const r=await fetch('/api/ai',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',authorization:'Bearer '+await u.getIdToken()},
+   body:JSON.stringify({prompt:text+(json?'\nReply with JSON only.':''),image:img?img.inlineData.data:'',json,maxTokens:json?700:900})});
+  const o=await r.json().catch(()=>({}));
+  if(!r.ok){if(o.error==='not-set-up'||r.status===404||r.status===405)cfOff=true;throw new Error('[cf '+r.status+'] '+(o.error||'')+' '+(o.detail||''))}
+  return json?o.data:o.text}
+ catch(x){if(x&&x.name==='AbortError')throw new Error('slow');throw x}finally{clearTimeout(tm)}}
 async function aiAsk(list,parts,{ms=20000,max=9,json=true}={}){let err=null,tried=0;const full=aiFull().m;
- const order=list.filter(n=>!aiDead.has(n)&&!full[n]).concat(list.filter(n=>!aiDead.has(n)&&full[n]));
- for(const n of order){if(tried++>=max)break;
+ const order=list.filter(n=>!aiDead.has(n)&&!full[n]).concat(['cf'],list.filter(n=>!aiDead.has(n)&&full[n]));
+ for(const n of order){if(n==='cf'){try{const o=await cfAsk(parts,{json});aiLastErr=null;return o}catch(x){err=err||x;if(!aiLastErr)aiLastErr={k:aiKind(x),m:'cf',t:String(x&&x.message||x).slice(0,160)}}continue}
+  if(tried++>=max)continue;
   for(let a=0;a<2;a++){try{const md=await aiGet(n,json);const r=await Promise.race([md.generateContent(parts),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),ms))]);
     const txt=r.response.text();aiLastErr=null;return json?JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim()):txt}
    catch(x){err=x;const k=aiKind(x);aiLastErr={k,m:n,t:String(x&&x.message||x).slice(0,160)};
