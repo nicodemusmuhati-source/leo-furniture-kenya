@@ -480,7 +480,7 @@ async function loadSecurity(){
 
 const missingStarters=()=>S.remote===0?DEF.slice():DEF.filter(d=>!S.products.some(p=>p.id===d.id));
 const extraRows=pid=>{const a=S.photos[pid];if(a==='loading')return '<span class="muted">Loading extra photos…</span>';if(!Array.isArray(a)||!a.length)return '';return '<span class="muted" style="flex-basis:100%">Extra photos (tap × to remove):</span>'+a.map(x=>`<figure><img src="${x.img}" alt=""><button type="button" data-xdel="${x.id}" data-xpid="${pid}" aria-label="Remove photo">×</button></figure>`).join('')};
-const prodRows=()=>S.products.map(p=>`<div class="row"><div><b>${esc(p.name)}</b><div class="muted">${catName(p.cat)}${p.kes?' · KES '+Number(p.kes).toLocaleString('en-KE'):''}${p.pics?' · '+(p.pics+1)+' photos':''}</div></div><div class="btns"><button class="btn b-ghost" data-pedit="${p.id}" style="min-height:40px">Edit</button><button class="btn b-ghost" data-pdel="${p.id}" style="min-height:40px">Delete</button></div></div>`).join('')||'<p class="muted">No products yet.</p>';
+const prodRows=()=>S.products.map(p=>`<div class="row"><div><b>${esc(p.name)}</b><div class="muted">${catName(p.cat)}${p.kes?' · KES '+Number(p.kes).toLocaleString('en-KE'):''}${p.pics?' · '+(p.pics+1)+' photos':''}</div></div><div class="btns"><button class="btn b-ghost" data-pedit="${p.id}" style="min-height:40px">Edit</button><button class="btn b-ghost" data-pbd="${p.id}" style="min-height:40px" title="${isBd(p.img)?'Go back to the original photos':'Show this product on the Leo Furniture backdrop'}">${isBd(p.img)?'↩ Original photos':'🪵 Leo backdrop'}</button><button class="btn b-ghost" data-pdel="${p.id}" style="min-height:40px">Delete</button></div></div>`).join('')||'<p class="muted">No products yet.</p>';
 
 const secHTML=()=>`<div class="sec"><h2>Security</h2></div>
  <div class="panel" style="display:grid;gap:10px">
@@ -542,7 +542,7 @@ function spotlight(c,b){const W=c.width,H=c.height,s=Math.min(W,H),bl=document.c
  const fe=Math.max(8,s*.05),mk=document.createElement('canvas');mk.width=W;mk.height=H;const mg=mk.getContext('2d');mg.filter=`blur(${fe}px)`;mg.fillStyle='#000';mg.beginPath();mg.roundRect?mg.roundRect(b.x,b.y,b.w,b.h,fe):mg.rect(b.x,b.y,b.w,b.h);mg.fill();
  g.globalCompositeOperation='destination-out';g.drawImage(mk,0,0);g.globalCompositeOperation='source-over';c.getContext('2d').drawImage(bl,0,0)}
 const WM_T1='© Leo Furniture · www.leofurniture.co.ke',WM_T2='Call / WhatsApp Vincent: 0729 754 199';
-const stamp=async(c,box,phoneOnly,plain)=>{const g=c.getContext('2d'),w=c.width,h=c.height,lg=await wmLogo(),s=Math.min(w,h),T=phoneOnly?[WM_T2]:[WM_T1,WM_T2];let f=Math.max(13,Math.round(s*.04));const mw=()=>Math.max(...T.map(x=>g.measureText(x).width));g.font=`800 ${f}px Arial,sans-serif`;const lq=phoneOnly?1.5:2.5,need=mw()+f*((lg?lq+.4:0)+1.2);if(need>w*.94)f=Math.max(9,f*w*.94/need);
+const stamp=async(c,box,phoneOnly,plain)=>{const g=c.getContext('2d'),w=c.width,h=c.height,lg=await wmLogo(),s=Math.min(w,h),T=phoneOnly===true?[WM_T2]:[WM_T1,WM_T2];let f=Math.max(13,Math.round(s*.04));const mw=()=>Math.max(...T.map(x=>g.measureText(x).width));g.font=`800 ${f}px Arial,sans-serif`;const lq=phoneOnly?1.5:2.5,need=mw()+f*((lg?lq+.4:0)+1.2);if(need>w*.94)f=Math.max(9,f*w*.94/need);
 g.font=`800 ${f}px Arial,sans-serif`;const lh=f*1.3,q=f*lq,bh=Math.max(q,lh*T.length)+f*.8,bw=mw()+(lg?q+f*.4:0)+f*1.2,t=T[0];
 const look=(x,y,ww,hh)=>{const d=g.getImageData(Math.max(0,x|0),Math.max(0,y|0),Math.max(1,Math.min(ww,w)|0),Math.max(1,Math.min(hh,h)|0)).data;let m=0,v=0,n=0;for(let i=0;i<d.length;i+=16){const L=.3*d[i]+.59*d[i+1]+.11*d[i+2];m+=L;v+=L*L;n++}m/=n;return{m,v:v/n-m*m}};
 const spots=[[w-bw,h-bh,'r','b'],[0,h-bh,'l','b'],[w-bw,0,'r','t'],[0,0,'l','t']].map(p=>({p,...look(p[0],p[1],bw,bh)}));spots.sort((A,B)=>A.v-B.v);const S=spots[0],[sx,sy]=S.p,light=S.m>140;
@@ -579,7 +579,7 @@ document.addEventListener('click',async e=>{
   else if(d.pedit){const p=S.products.find(x=>x.id===d.pedit),f=$('#pf');S.editing=p.id;f.pid.value=p.id;f.name.value=p.name;f.cat.value=p.cat;f.size.value=p.size||'';f.desc.value=p.desc||'';f.name_sw.value=p.name_sw||'';f.desc_sw.value=p.desc_sw||'';setPriceForm(f,p.kes||0);$('#ft').textContent='Edit: '+p.name;delete S.photos[p.id];$('#xph').innerHTML='';loadPhotos(p.id);f.scrollIntoView({behavior:'smooth'})}
   else if(d.pdel){const p=S.products.find(x=>x.id===d.pdel);modal(`<h2>Delete ${esc(p.name)}?</h2><p class="muted">Customers will no longer see it.</p><div class="btns"><button class="btn b-wal" data-preally="${p.id}">Delete</button><button class="btn b-ghost" data-close>Keep</button></div>`)}
   else if(d.xdel){if(!confirm('Remove this photo?'))return;await deleteDoc(doc(fb.db,'photos',d.xdel));const pid=d.xpid,p=S.products.find(x=>x.id===pid);S.photos[pid]=(S.photos[pid]||[]).filter(x=>x.id!==d.xdel);if(p)await setDoc(doc(fb.db,'products',pid),{pics:S.photos[pid].length,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});$('#xph').innerHTML=extraRows(pid);logAct('removed a photo from',p&&p.name);toast('Photo removed')}
-  else if(d.preally){const p=S.products.find(x=>x.id===d.preally);closeModal();try{const sn=await getDocs(query(collection(fb.db,'photos'),where('pid','==',d.preally)));for(const x of sn.docs)await deleteDoc(x.ref)}catch(x){}await deleteDoc(doc(fb.db,'products',d.preally));logAct('deleted',p&&p.name);toast('Product deleted')}
+  else if(d.preally){const p=S.products.find(x=>x.id===d.preally);closeModal();try{const sn=await getDocs(query(collection(fb.db,'photos'),where('pid','==',d.preally)));for(const x of sn.docs)await deleteDoc(x.ref);for(const x of (await bdOrigs(d.preally)).docs)await deleteDoc(x.ref)}catch(x){}await deleteDoc(doc(fb.db,'products',d.preally));logAct('deleted',p&&p.name);toast('Product deleted')}
   else if('seed' in d){busy(true);for(const p of missingStarters()){const {id,...rest}=p;await setDoc(doc(fb.db,'products',id),{...rest,order:DEF.indexOf(p)+1,updatedAt:serverTimestamp(),updatedBy:S.user.uid})}logAct('restored original products');busy(false);toast('Original photos restored')}
   else if('pintoggle' in d){await setDoc(doc(fb.db,'config','security'),{pinLoginEnabled:!S.pinOn});logAct(S.pinOn?'paused PIN logins':'turned PIN logins on');await loadSecurity();toast(S.pinOn?'PIN logins are on':'All PIN logins paused')}
   else if(d.eact){await setDoc(doc(fb.db,'editors',d.eact),{active:d.on==='1'},{merge:true});await loadSecurity();toast(d.on==='1'?'Login activated':'Login paused')}
@@ -711,7 +711,7 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-wmold]');if(!t||!fb||!S.user)return;
  t.disabled=true;let done=0,skip=0;const label=t.textContent;
  try{
-  const ps=S.products.filter(p=>p.img&&wmLevel(p.img,p.updatedAt)<2),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&wmLevel(d.data().img,d.data().updatedAt)<2),all=ps.length+xs.length;
+  const ps=S.products.filter(p=>p.img&&wmLevel(p.img,p.updatedAt)<2),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!String(d.data().pid).includes('~')&&wmLevel(d.data().img,d.data().updatedAt)<2),all=ps.length+xs.length;
   if(!all){toast('All photos already have the watermark and Vincent\'s number');return}
   for(const p of ps){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(p.img,wmLevel(p.img,p.updatedAt)===1);await setDoc(doc(fb.db,'products',p.id),{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
   for(const d of xs){t.textContent=`Watermarking ${done+skip+1} of ${all}…`;try{const u=await wmFromUrl(d.data().img,wmLevel(d.data().img,d.data().updatedAt)===1);await setDoc(d.ref,{img:u,updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
@@ -719,11 +719,50 @@ document.addEventListener('click',async e=>{
  }catch(x){toast(errMsg(x))}finally{t.disabled=false;t.textContent=label}
 });
 
+// ---- Leo backdrop: cut the furniture out (Cloudflare background removal) and stand it on the Leo Furniture backdrop.
+// The original photos are kept in /photos as "<productId>~orig~<main|photoId>", so the button can undo it.
+const isBd=u=>/^data:image\/[a-z]+(;[^;,]*)*;bd=1[;,]/i.test(u||'');
+let BDIMG=null;const bdImg=()=>BDIMG||(BDIMG=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='/img/leo-backdrop.jpg'}));
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('cut'));i.src=src});
+const bdOrigs=pid=>getDocs(query(collection(fb.db,'photos'),where('pid','>=',pid+'~orig~'),where('pid','<',pid+'~orig~')));
+async function cutOut(path){
+ const im=await loadImg('/cdn-cgi/image/segment=foreground,format=png,fit=scale-down,width=1000'+path);
+ const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
+ const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1,clear=0;
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const a=d[(y*c.width+x)*4+3];if(a<20)clear++;else if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ const n=c.width*c.height;if(clear<n*.03)throw new Error('nocut');if(x1<0||(x1-x0)*(y1-y0)<n*.03)throw new Error('empty');
+ return{c,b:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}}
+async function onBackdrop(path){
+ const[{c:cc,b},bg]=await Promise.all([cutOut(path),bdImg()]);if(!bg)throw new Error('nobg');
+ const S=1000,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(bg,0,0,S,S);
+ const base=S*.835,top=S*.14,k=Math.min(S*.88/b.w,(base-top)/b.h),dw=b.w*k,dh=b.h*k,dx=(S-dw)/2,dy=base-dh;
+ g.save();g.filter=`blur(${Math.round(S*.018)}px)`;g.fillStyle='rgba(18,9,3,.6)';g.beginPath();g.ellipse(S/2,base-2,dw*.5,Math.max(10,dh*.045),0,0,Math.PI*2);g.fill();g.restore();
+ g.save();g.shadowColor='rgba(25,12,4,.45)';g.shadowBlur=S*.03;g.shadowOffsetY=S*.012;g.drawImage(cc,b.x,b.y,b.w,b.h,dx,dy,dw,dh);g.restore();
+ await stamp(c,null,'sig');return markUrl(c.toDataURL('image/jpeg',.86),['lf=2','en=1','bd=1'])}
+const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-pbd]');if(!t||!fb||!S.user)return;const p=S.products.find(x=>x.id===t.dataset.pbd);if(!p)return;
+ const label=t.textContent,by={updatedAt:serverTimestamp(),updatedBy:S.user.uid};t.disabled=true;
+ try{
+  if(!isBd(p.img)){
+   const sn=await getDocs(query(collection(fb.db,'photos'),where('pid','==',p.id)));
+   const items=[{key:'main',path:`/pimg/${p.id}.jpg?v=${Date.now()}`,img:p.img,ref:doc(fb.db,'products',p.id)},...sn.docs.filter(d=>!isBd(d.data().img)).map(d=>({key:d.id,path:`/pphoto/${d.id}.jpg?v=${Date.now()}`,img:d.data().img,ref:d.ref}))];
+   const out=[];for(const[i,it]of items.entries()){t.textContent=`Cutting out photo ${i+1} of ${items.length}…`;out.push(await onBackdrop(it.path))}
+   t.textContent='Saving…';
+   for(const[i,it]of items.entries()){await setDoc(doc(fb.db,'photos',`o_${p.id}_${it.key}`.slice(0,140)),{pid:`${p.id}~orig~${it.key}`,img:it.img,order:0,...by});await setDoc(it.ref,{img:out[i],...by},{merge:true})}
+   S.photos={};logAct('Leo backdrop on',p.name);toast('Done. '+p.name+' now shows on the Leo backdrop. Tap "Original photos" to undo.')}
+  else{
+   const sn=await bdOrigs(p.id);if(!sn.size){toast('The original photos for this product were not found.');return}
+   t.textContent='Restoring…';
+   for(const d of sn.docs){const key=String(d.data().pid).split('~orig~')[1];const ref=key==='main'?doc(fb.db,'products',p.id):doc(fb.db,'photos',key);
+    try{await setDoc(ref,{img:d.data().img,...by},{merge:true})}catch(x){}await deleteDoc(d.ref)}
+   S.photos={};logAct('Leo backdrop off',p.name);toast('Original photos are back for '+p.name)}
+ }catch(x){toast(bdWhy(x))}finally{t.disabled=false;t.textContent=label;render()}
+});
 const isEn=u=>/^data:image\/[a-z]+(;[^;,]*)*;en=1[;,]/i.test(u||'');
 const enFromUrl=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);enhance(c);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>850000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}const m=String(src).match(/^data:image\/[a-z]+((?:;[^;,]*)*?);base64,/i);ok(markUrl(u,(m?m[1].split(';').filter(Boolean):[]).concat('en=1')))}catch(x){no(x)}};im.onerror=no;im.src=src});
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-enold]');if(!t||!fb||!S.user)return;t.disabled=true;const label=t.textContent;let done=0,skip=0;
- try{const ps=S.products.filter(p=>p.img&&!isEn(p.img)),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!isEn(d.data().img)),all=ps.length+xs.length;
+ try{const ps=S.products.filter(p=>p.img&&!isEn(p.img)),sn=await getDocs(collection(fb.db,'photos')),xs=sn.docs.filter(d=>d.data().img&&!String(d.data().pid).includes('~')&&!isEn(d.data().img)),all=ps.length+xs.length;
   if(!all){toast('All photos are already enhanced');return}
   for(const p of ps){t.textContent=`Enhancing ${done+skip+1} of ${all}…`;try{await setDoc(doc(fb.db,'products',p.id),{img:await enFromUrl(p.img),updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
   for(const d of xs){t.textContent=`Enhancing ${done+skip+1} of ${all}…`;try{await setDoc(d.ref,{img:await enFromUrl(d.data().img),updatedAt:serverTimestamp(),updatedBy:S.user.uid},{merge:true});done++}catch(x){skip++}}
