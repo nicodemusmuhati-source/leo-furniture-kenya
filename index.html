@@ -722,23 +722,38 @@ document.addEventListener('click',async e=>{
 // ---- Leo backdrop: cut the furniture out (Cloudflare background removal) and stand it on the Leo Furniture backdrop.
 // The original photos are kept in /photos as "<productId>~orig~<main|photoId>", so the button can undo it.
 const isBd=u=>/^data:image\/[a-z]+(;[^;,]*)*;bd=1[;,]/i.test(u||'');
-let BDIMG=null;const bdImg=()=>BDIMG||(BDIMG=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='/img/leo-backdrop.jpg'}));
+let BDIMG=null;const bdImg=()=>BDIMG||(BDIMG=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='/img/leo-room.jpg'}));
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('cut'));i.src=src});
 const bdOrigs=pid=>getDocs(query(collection(fb.db,'photos'),where('pid','>=',pid+'~orig~'),where('pid','<',pid+'~orig~')));
+// Clean the cut-out: drop specks and thin bits (grass, threads, floor cracks) and keep only the furniture itself.
+function cleanMask(al,W,H){const n=W*H,r=Math.max(2,Math.round(Math.min(W,H)*.004));let m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=al[i]>110?1:0;
+ const pass=(src,horiz,isMin)=>{const o=new Uint8Array(n);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=isMin?1:0;for(let k=-r;k<=r;k++){const X=horiz?x+k:x,Y=horiz?y:y+k;const s=(X<0||Y<0||X>=W||Y>=H)?0:src[Y*W+X];if(isMin){if(!s){v=0;break}}else if(s){v=1;break}}o[y*W+x]=v}return o};
+ m=pass(pass(m,1,1),0,1);m=pass(pass(m,1,0),0,0);// opening: erase thin bits, keep the solid shape
+ const lab=new Int32Array(n),sizes=[0],st=new Int32Array(n);let L=0;
+ for(let i=0;i<n;i++)if(m[i]&&!lab[i]){L++;let sp=0,c=0;st[sp++]=i;lab[i]=L;while(sp){const j=st[--sp];c++;const x=j%W,y=(j/W)|0;for(const k of[x>0?j-1:-1,x<W-1?j+1:-1,y>0?j-W:-1,y<H-1?j+W:-1])if(k>=0&&m[k]&&!lab[k]){lab[k]=L;st[sp++]=k}}sizes.push(c)}
+ const big=Math.max(0,...sizes),keep=sizes.map(c=>c>=big*.06);const out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=keep[lab[i]]&&m[i]?255:0;return out}
 async function cutOut(path){
  const im=await loadImg('/cdn-cgi/image/segment=foreground,format=png,fit=scale-down,width=1000'+path);
- const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
- const d=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1,clear=0;
- for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const a=d[(y*c.width+x)*4+3];if(a<20)clear++;else if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
- const n=c.width*c.height;if(clear<n*.03)throw new Error('nocut');if(x1<0||(x1-x0)*(y1-y0)<n*.03)throw new Error('empty');
+ const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+ const id=g.getImageData(0,0,W,H),d=id.data,n=W*H,al=new Uint8Array(n);let clear=0;for(let i=0;i<n;i++){al[i]=d[i*4+3];if(al[i]<20)clear++}
+ if(clear<n*.03)throw new Error('nocut');
+ const keep=cleanMask(al,W,H),mc=document.createElement('canvas');mc.width=W;mc.height=H;const mg=mc.getContext('2d'),md=mg.createImageData(W,H);for(let i=0;i<n;i++){md.data[i*4+3]=keep[i]}mg.putImageData(md,0,0);
+ const fc=document.createElement('canvas');fc.width=W;fc.height=H;const fg=fc.getContext('2d',{willReadFrequently:true});fg.filter='blur(1.2px)';fg.drawImage(mc,0,0);const soft=fg.getImageData(0,0,W,H).data;
+ let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=Math.min(al[i],soft[i*4+3]);d[i*4+3]=a;if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ g.putImageData(id,0,0);if(x1<0||(x1-x0)*(y1-y0)<n*.03)throw new Error('empty');
  return{c,b:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}}
 async function onBackdrop(path){
  const[{c:cc,b},bg]=await Promise.all([cutOut(path),bdImg()]);if(!bg)throw new Error('nobg');
  const S=1000,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(bg,0,0,S,S);
- const base=S*.835,top=S*.14,k=Math.min(S*.88/b.w,(base-top)/b.h),dw=b.w*k,dh=b.h*k,dx=(S-dw)/2,dy=base-dh;
- g.save();g.filter=`blur(${Math.round(S*.018)}px)`;g.fillStyle='rgba(18,9,3,.6)';g.beginPath();g.ellipse(S/2,base-2,dw*.5,Math.max(10,dh*.045),0,0,Math.PI*2);g.fill();g.restore();
- g.save();g.shadowColor='rgba(25,12,4,.45)';g.shadowBlur=S*.03;g.shadowOffsetY=S*.012;g.drawImage(cc,b.x,b.y,b.w,b.h,dx,dy,dw,dh);g.restore();
- await stamp(c,null,'sig');return markUrl(c.toDataURL('image/jpeg',.86),['lf=2','en=1','bd=1'])}
+ const base=S*.9,top=S*.17,k=Math.min(S*.8/b.w,(base-top)/b.h),dw=b.w*k,dh=b.h*k,dx=(S-dw)/2,dy=base-dh;
+ // shadow the furniture casts on the floor (its own outline, squashed flat and blurred) + a dark contact line under it
+ const sh=document.createElement('canvas');sh.width=S;sh.height=S;const sg=sh.getContext('2d');sg.drawImage(cc,b.x,b.y,b.w,b.h,dx,base-dh*.16,dw,dh*.16);sg.globalCompositeOperation='source-in';sg.fillStyle='#1a0d05';sg.fillRect(0,0,S,S);
+ g.save();g.globalAlpha=.42;g.filter=`blur(${Math.round(S*.014)}px)`;g.drawImage(sh,S*.012,S*.006);g.restore();
+ g.save();g.filter=`blur(${Math.round(S*.006)}px)`;g.fillStyle='rgba(20,10,4,.55)';g.beginPath();g.ellipse(S/2,base-1,dw*.47,Math.max(5,dh*.018),0,0,Math.PI*2);g.fill();g.restore();
+ // same room light on the furniture as on the walls, so it does not look pasted on
+ const fc=document.createElement('canvas');fc.width=fc.height=S;const fg=fc.getContext('2d');fg.drawImage(cc,b.x,b.y,b.w,b.h,dx,dy,dw,dh);fg.globalCompositeOperation='source-atop';
+ const rg=fg.createLinearGradient(0,dy,0,base);rg.addColorStop(0,'rgba(255,246,230,.10)');rg.addColorStop(1,'rgba(30,15,5,.16)');fg.fillStyle=rg;fg.fillRect(0,0,S,S);g.drawImage(fc,0,0);
+ await stamp(c,null,'sig');return markUrl(c.toDataURL('image/jpeg',.88),['lf=2','en=1','bd=1'])}
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-pbd]');if(!t||!fb||!S.user)return;const p=S.products.find(x=>x.id===t.dataset.pbd);if(!p)return;
  const label=t.textContent,by={updatedAt:serverTimestamp(),updatedBy:S.user.uid};t.disabled=true;
