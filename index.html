@@ -722,11 +722,9 @@ document.addEventListener('click',async e=>{
 // ---- Leo backdrop: cut the furniture out (Cloudflare background removal) and stand it on the Leo Furniture backdrop.
 // The original photos are kept in /photos as "<productId>~orig~<main|photoId>", so the button can undo it.
 const isBd=u=>/^data:image\/[a-z]+(;[^;,]*)*;bd=1[;,]/i.test(u||'');
-const BDS={room:{src:'/img/leo-room.jpg',name:'Living room',sub:'Wooden floor',base:.9,top:.17},bedroom:{src:'/img/bd-bedroom.jpg',name:'Bedroom',sub:'Soft carpet',base:.9,top:.17},
- garden:{src:'/img/bd-garden.jpg',name:'Garden',sub:'Lawn: hides rough bottoms',base:.88,top:.14,front:'/img/bd-garden-front.png'},studio:{src:'/img/bd-studio.jpg',name:'Studio',sub:'Plain, fits anything',base:.86,top:.12}};
-// Was the photo taken on grass? Look for green in the bottom part of the photo.
-const onGrass=async src=>{try{const im=await loadImg(src),c=document.createElement('canvas'),w=80,h=60;c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);const d=g.getImageData(0,Math.round(h*.7),w,h-Math.round(h*.7)).data;let gr=0;for(let i=0;i<d.length;i+=4){const r=d[i],G=d[i+1],b=d[i+2];if(G>r*1.1&&G>b*1.1&&G-Math.min(r,b)>15)gr++}return gr/(d.length/4)>.15}catch(x){return false}};
-const bdFor=cat=>cat==='bed'?'bedroom':['couch','chair','coffee','table'].includes(cat)?'room':'studio';
+const BDS={prop:{src:'/img/bd-leoprop.jpg',name:'Leo prop',sub:'Our backdrop banner',base:.9,top:.3},room:{src:'/img/bd-room-brand.jpg',name:'Living room',sub:'Wooden floor',base:.9,top:.3},bedroom:{src:'/img/bd-bedroom-brand.jpg',name:'Bedroom',sub:'Soft carpet',base:.9,top:.3},
+ garden:{src:'/img/bd-garden-brand.jpg',name:'Garden',sub:'Lawn: hides rough bottoms',base:.9,top:.3,front:'/img/bd-garden-front.png'},studio:{src:'/img/bd-studio-brand.jpg',name:'Studio',sub:'Plain, fits anything',base:.88,top:.3}};
+const bdFor=cat=>'prop';
 const BDIMGS={};const bdImg=src=>BDIMGS[src]||(BDIMGS[src]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src}));
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('cut'));i.src=src});
 const bdOrigs=pid=>getDocs(query(collection(fb.db,'photos'),where('pid','>=',pid+'~orig~'),where('pid','<',pid+'~orig~')));
@@ -804,7 +802,9 @@ async function onBackdrop(path,key){const B=BDS[key]||BDS.room;
  const fc=document.createElement('canvas');fc.width=fc.height=S;const fg=fc.getContext('2d');fg.drawImage(cc,b.x,b.y,b.w,b.h,dx,dy,dw,dh);fg.globalCompositeOperation='source-atop';
  const rg=fg.createLinearGradient(0,dy,0,base);rg.addColorStop(0,'rgba(255,246,230,.10)');rg.addColorStop(1,'rgba(30,15,5,.16)');fg.fillStyle=rg;fg.fillRect(0,0,S,S);g.drawImage(fc,0,0);
  if(fr){const fh=S*.12,t2=document.createElement('canvas');t2.width=S;t2.height=Math.round(fh);const tg=t2.getContext('2d');tg.drawImage(fr,0,0,S,fh);tg.drawImage(fr,S*.02,fh*.15,S,fh*.85);if(gcol){tg.globalCompositeOperation='source-atop';tg.globalAlpha=.5;tg.fillStyle=gcol;tg.fillRect(0,0,S,fh)}g.drawImage(t2,0,base+S*.022-fh)}// grass in front of the feet
- await stamp(c,null,'sig');return markUrl(c.toDataURL('image/jpeg',.88),['lf=2','en=1','bd=1'])}
+ const fh=Math.round(S*.05),sg2=g.createLinearGradient(0,S-fh*1.6,0,S);sg2.addColorStop(0,'rgba(20,10,4,0)');sg2.addColorStop(1,'rgba(20,10,4,.55)');g.fillStyle=sg2;g.fillRect(0,S-fh*1.6,S,fh*1.6);
+ g.save();g.font=`800 ${Math.round(S*.026)}px Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff6e8';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=6;g.fillText('www.leofurniture.co.ke  ·  Call / WhatsApp Vincent: 0729 754 199',S/2,S-fh*.6);g.restore();
+ return markUrl(c.toDataURL('image/jpeg',.88),['lf=2','en=1','bd=1'])}
 document.addEventListener('click',e=>{const k=e.target.closest('[data-bdpick]');if(!k)return;closeModal();const b=document.querySelector(`[data-pbd="${k.dataset.pid}"]`);if(!b)return;b.dataset.bg=k.dataset.bdpick;b.click();setTimeout(()=>{delete b.dataset.bg},50)});
 // Show each new photo beside the original; the admin keeps only the ones that look right.
 const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.style.maxWidth='760px';
@@ -816,7 +816,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209083628';let bldAsk=false;
+const BUILD='20261209084345';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
@@ -825,7 +825,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-pbd]
  try{
   if(!isBd(p.img)){
    const key=t.dataset.bg;if(!key){const sug=(await onGrass(p.img))?'garden':bdFor(p.cat);t.disabled=false;
-    modal(`<h3 style="margin:0 0 4px">Choose a background</h3><p class="muted" style="margin:0 0 12px">For ${esc(p.name)}. You can undo it any time.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${Object.entries(BDS).map(([k,v])=>`<button class="btn b-ghost" data-bdpick="${k}" data-pid="${p.id}" style="display:grid;gap:4px;padding:6px;min-height:0;text-align:left;${k===sug?'outline:3px solid var(--gold,#c98a3d)':''}"><img src="${v.src}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"><b>${v.name}${k===sug?' ★':''}</b><span class="muted" style="font-size:.85em">${v.sub}</span></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:.85em">★ suggested for this photo. Photos taken on grass look best on Garden: the real grass stays and blends in.</p><button class="btn b-ghost" onclick="document.getElementById('modal').classList.remove('show')" style="margin-top:10px;width:100%">Cancel</button>`);return}
+    modal(`<h3 style="margin:0 0 4px">Choose a background</h3><p class="muted" style="margin:0 0 12px">For ${esc(p.name)}. You can undo it any time.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${Object.entries(BDS).map(([k,v])=>`<button class="btn b-ghost" data-bdpick="${k}" data-pid="${p.id}" style="display:grid;gap:4px;padding:6px;min-height:0;text-align:left;${k===sug?'outline:3px solid var(--gold,#c98a3d)':''}"><img src="${v.src}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"><b>${v.name}${k===sug?' ★':''}</b><span class="muted" style="font-size:.85em">${v.sub}</span></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:.85em">★ suggested. Photos taken on grass look best on Garden: the real grass stays and blends in.</p><button class="btn b-ghost" onclick="document.getElementById('modal').classList.remove('show')" style="margin-top:10px;width:100%">Cancel</button>`);return}
    const sn=await getDocs(query(collection(fb.db,'photos'),where('pid','==',p.id)));
    const items=[{key:'main',path:`/pimg/${p.id}.jpg?v=${Date.now()}`,img:p.img,ref:doc(fb.db,'products',p.id)},...sn.docs.filter(d=>!isBd(d.data().img)).map(d=>({key:d.id,path:`/pphoto/${d.id}.jpg?v=${Date.now()}`,img:d.data().img,ref:d.ref}))];
    const out=[];for(const[i,it]of items.entries()){t.textContent=`Cutting out photo ${i+1} of ${items.length}…`;out.push(await onBackdrop(it.path,key))}
