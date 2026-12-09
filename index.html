@@ -731,12 +731,37 @@ function cleanMask(al,W,H){const n=W*H,r=Math.max(2,Math.round(Math.min(W,H)*.00
  m=pass(pass(m,1,1),0,1);m=pass(pass(m,1,0),0,0);// opening: erase thin bits, keep the solid shape
  const lab=new Int32Array(n),sizes=[0],st=new Int32Array(n);let L=0;
  for(let i=0;i<n;i++)if(m[i]&&!lab[i]){L++;let sp=0,c=0;st[sp++]=i;lab[i]=L;while(sp){const j=st[--sp];c++;const x=j%W,y=(j/W)|0;for(const k of[x>0?j-1:-1,x<W-1?j+1:-1,y>0?j-W:-1,y<H-1?j+W:-1])if(k>=0&&m[k]&&!lab[k]){lab[k]=L;st[sp++]=k}}sizes.push(c)}
- const big=Math.max(0,...sizes),keep=sizes.map(c=>c>=big*.06);const out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=keep[lab[i]]&&m[i]?255:0;return out}
+ const big=Math.max(0,...sizes),keep=sizes.map(c=>c>=big*.06);const out=new Uint8ClampedArray(n);for(let i=0;i<n;i++)out[i]=keep[lab[i]]&&m[i]?255:0;
+ // tidy the bottom edge: grass or floor bits stick out below the furniture as thin spikes; legs are wide and stay
+ const bot=new Int32Array(W).fill(-1);let bx0=W,bx1=-1;for(let x=0;x<W;x++){for(let y=H-1;y>=0;y--)if(out[y*W+x]){bot[x]=y;break}if(bot[x]>=0){if(x<bx0)bx0=x;bx1=x}}
+ if(bx1>bx0){const hw=Math.max(2,Math.round((bx1-bx0)*.012)),med=new Int32Array(W);for(let x=bx0;x<=bx1;x++){const v=[];for(let k=x-hw;k<=x+hw;k++)v.push(k<bx0||k>bx1?-1:bot[k]);v.sort((p,q)=>p-q);med[x]=v[hw]}
+  for(let x=bx0;x<=bx1;x++){const lim=Math.min(bot[x],med[x]+1);for(let y=lim+1;y<=bot[x];y++)out[y*W+x]=0}}
+ return out}
+// The old photo already carries the "© Leo Furniture / Call Vincent" signature in one corner. After cutting out,
+// only bits of it survive (on the furniture), so find that signature (redraw it exactly as stamp() did, in each corner)
+// and paint it away from its surroundings. The new signature is added again afterwards.
+async function dropOldSig(d,W,H){const lg=await wmLogo(),n=W*H,s=Math.min(W,H);let best=null;
+ for(const phoneOnly of[false,true]){const T=phoneOnly?[WM_T2]:[WM_T1,WM_T2],c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
+  let f=Math.max(13,Math.round(s*.04));g.font=`800 ${f}px Arial,sans-serif`;const mw=()=>Math.max(...T.map(x=>g.measureText(x).width)),lq=phoneOnly?1.5:2.5,need=mw()+f*((lg?lq+.4:0)+1.2);if(need>W*.94)f=Math.max(9,f*W*.94/need);
+  g.font=`800 ${f}px Arial,sans-serif`;const lh=f*1.3,q=f*lq,bh=Math.max(q,lh*T.length)+f*.8,bw=mw()+(lg?q+f*.4:0)+f*1.2;
+  for(const[sx,sy]of[[W-bw,H-bh],[0,H-bh],[W-bw,0],[0,0]]){g.clearRect(0,0,W,H);g.textBaseline='middle';const pad=f*.6,cy=sy+bh/2;let x=sx+pad;
+   if(lg){g.fillStyle='#000';g.fillRect(x-2,cy-q/2-2,q+4,q+4);x+=q+f*.4}g.lineWidth=Math.max(2,f*.16)+f*.18;g.strokeStyle='#000';g.fillStyle='#000';T.forEach((tx,i)=>{const y=cy+(i-(T.length-1)/2)*lh;g.strokeText(tx,x,y);g.fillText(tx,x,y)});
+   const m=g.getImageData(0,0,W,H).data;let hit=0,cnt=0;
+   g.clearRect(0,0,W,H);T.forEach((tx,i)=>{const y=cy+(i-(T.length-1)/2)*lh;g.fillText(tx,x,y)});const fm=g.getImageData(0,0,W,H).data;
+   for(let i=0;i<n;i++)if(fm[i*4+3]>200&&d[i*4+3]>100){cnt++;const r=d[i*4],G=d[i*4+1],b=d[i*4+2];if((r>215&&G>205&&b>190)||(Math.abs(r-58)+Math.abs(G-36)+Math.abs(b-22)<60))hit++}
+   const sc=cnt>40?hit/cnt:0;if(!best||sc>best.sc){const mk=new Uint8Array(n);for(let i=0;i<n;i++)mk[i]=m[i*4+3]>20?1:0;best={sc,mk}}}}
+ if(!best||best.sc<.3)return;
+ const mk=best.mk;// fill the signature area from the outside in, with the colours (and see-through-ness) around it
+ for(let pass=0;pass<400;pass++){const set=[];for(let i=0;i<n;i++){if(!mk[i])continue;const x=i%W,y=(i/W)|0;let r=0,G=0,b=0,a=0,k=0,wa=0;
+   for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1,x>0&&y>0?i-W-1:-1,x<W-1&&y>0?i-W+1:-1,x>0&&y<H-1?i+W-1:-1,x<W-1&&y<H-1?i+W+1:-1])if(j>=0&&!mk[j]){const A=d[j*4+3];r+=d[j*4]*A;G+=d[j*4+1]*A;b+=d[j*4+2]*A;wa+=A;a+=A;k++}
+   if(k)set.push([i,wa?r/wa:0,wa?G/wa:0,wa?b/wa:0,a/k])}
+  if(!set.length)break;for(const[i,r,G,b,a]of set){d[i*4]=r;d[i*4+1]=G;d[i*4+2]=b;d[i*4+3]=a;mk[i]=0}}}
 async function cutOut(path){
  const im=await loadImg('/cdn-cgi/image/segment=foreground,format=png,fit=scale-down,width=1000'+path);
  const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
  const id=g.getImageData(0,0,W,H),d=id.data,n=W*H,al=new Uint8Array(n);let clear=0;for(let i=0;i<n;i++){al[i]=d[i*4+3];if(al[i]<20)clear++}
  if(clear<n*.03)throw new Error('nocut');
+ await dropOldSig(d,W,H);for(let i=0;i<n;i++)al[i]=d[i*4+3];
  const keep=cleanMask(al,W,H),mc=document.createElement('canvas');mc.width=W;mc.height=H;const mg=mc.getContext('2d'),md=mg.createImageData(W,H);for(let i=0;i<n;i++){md.data[i*4+3]=keep[i]}mg.putImageData(md,0,0);
  const fc=document.createElement('canvas');fc.width=W;fc.height=H;const fg=fc.getContext('2d',{willReadFrequently:true});fg.filter='blur(1.2px)';fg.drawImage(mc,0,0);const soft=fg.getImageData(0,0,W,H).data;
  let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=Math.min(al[i],soft[i*4+3]);d[i*4+3]=a;if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
