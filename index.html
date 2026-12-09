@@ -103,6 +103,7 @@ button.idea{font:inherit;text-align:left;padding:0;cursor:pointer;color:inherit}
 .price{font-weight:800;white-space:nowrap}
 .muted{color:var(--soft);font-size:14px}
 .run{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);margin:0 calc(-1*var(--side));padding:4px var(--side) 10px;-webkit-overflow-scrolling:touch}.run::-webkit-scrollbar{display:none}
+.skel .pic{background:linear-gradient(90deg,#ffffff10,#ffffff22,#ffffff10);background-size:200% 100%;animation:shimmer 1.2s linear infinite;aspect-ratio:4/3}.skel i{display:block;height:12px;border-radius:6px;background:#ffffff18}@keyframes shimmer{to{background-position:-200% 0}}
 .runtrack{display:flex;gap:12px;width:max-content}
 .tile{position:relative;flex:0 0 auto;width:clamp(170px,44vw,250px);aspect-ratio:4/3;border:0;border-radius:16px;overflow:hidden;padding:0;cursor:pointer;background:#e9dccb;box-shadow:0 2px 10px #3a24140f}
 .tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}.tile:hover img{transform:scale(1.05)}
@@ -189,9 +190,9 @@ const FB_CDN='https://www.gstatic.com/firebasejs/13.3.0/';
 // Fraud Defense (reCAPTCHA Enterprise) site key for Firebase App Check (public by design). Needed for the AI photo suggestions.
 const APPCHECK_KEY='6LfhaSwuAAAAAM7Bp-YmtdcBk2iE0o7IzCXpYQdK';
 const CFG={apiKey:"AIzaSyDH0sjRmWis7xKO7X2DQgGpDutXG5Qx1SA",authDomain:"leo-furniture-d0b59.firebaseapp.com",projectId:"leo-furniture-d0b59",storageBucket:"leo-furniture-d0b59.firebasestorage.app",messagingSenderId:"71987051279",appId:"1:71987051279:web:1851d8aa29d5abc9a55c7a"};
-let initializeApp,deleteApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword,getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment;
+let initializeFirestore,persistentLocalCache,persistentMultipleTabManager,initializeApp,deleteApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword,getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment;
 if(CFG.apiKey){try{const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js')]);
-({initializeApp,deleteApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword}=b);({getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment}=c)}catch(e){}}
+({initializeApp,deleteApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword}=b);({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment}=c)}catch(e){}}
 // Firebase web settings (public by design; security comes from firestore.rules)
 {
 const PHONE='254729754199', MPESA='0729754199', SHOW_PRICES=true;
@@ -218,7 +219,7 @@ const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let S={view:'home',cat:'all',item:null,q:'',
- products:DEF.slice(),cur:load('leo_cur','KES'),rate:load('leo_rate',129),list:load('leo_list',[]),lang:load('leo_lang',/^sw/i.test(navigator.language||'')?'sw':'en')};
+ products:[],cur:load('leo_cur','KES'),rate:load('leo_rate',129),list:load('leo_list',[]),lang:load('leo_lang',/^sw/i.test(navigator.language||'')?'sw':'en')};
 const $=s=>document.querySelector(s), app=$('#app');
 const L=(en,sw)=>S.lang==='sw'?sw:en;
 const PAGE=12;S.limit=PAGE;
@@ -245,6 +246,7 @@ const prodMsg=p=>{const pr=SHOW_PRICES&&p.kes?` (${KES(p.kes)})`:'';return W(`He
 const inCart=id=>(S.list.find(i=>i.id===id)||{}).q||0;
 const cartBtn=id=>{const n=inCart(id);return `<button class="btn addc ${n?'in':''}" data-add="${id}" aria-label="${L('Add to cart','Weka kwa cart')}">${CARTSVG}<span>${n?L(`In cart (${n}) · Add 1 more`,`Iko kwa cart (${n}) · Ongeza 1`):L('Add to cart','Weka kwa cart')}</span></button>`};
 const CARTSVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>';
+const skel=n=>Array.from({length:n},()=>`<div class="card skel" aria-hidden="true"><div class="pic"></div><div style="padding:14px;display:grid;gap:8px"><i></i><i style="width:70%"></i><i style="width:40%"></i></div></div>`).join('');
 const card=p=>`<div class="card"><button class="cardlink" data-item="${p.id}"><div class="pic">${pic(p)}${p.pics?`<span class="pbadge">📷 ${p.pics+1}</span>`:''}</div><div class="bd"><span class="muted">${catName(p.cat)}</span><h3>${esc(PN(p))}</h3><span class="price">${money(p.kes)}</span>${starsLine(p.id)}</div></button><div class="cardfoot">${cartBtn(p.id)}<a class="btn b-wa waic" data-wa="${p.id}" href="${wa(prodMsg(p))}" target="_blank" rel="noopener" aria-label="${L('Ask Vincent on WhatsApp','Muulize Vincent kwa WhatsApp')}" title="${L('Ask Vincent on WhatsApp','Muulize Vincent kwa WhatsApp')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a></div></div>`;
 const listCount=()=>S.list.reduce((a,x)=>a+x.q,0);
 
@@ -270,7 +272,7 @@ home:()=>`<section class="hero"><img class="board" src="/img/leo-furniture-whats
  <div class="wrap"><div class="sec" id="s-make"><h2>${L('What we make','Tunachotengeneza')}</h2></div>
  <div class="run" id="run" aria-label="${L('What we make – swipe to see more','Tunachotengeneza – swipe kuona zaidi')}"><div class="runtrack">${[0,1].map(k=>CATS.map(([c])=>`<button class="tile" data-cat="${c}" ${k?'aria-hidden="true" tabindex="-1"':''}><img src="${CATPIC[c]}" alt="${catName(c)} – Leo Furniture" loading="lazy" decoding="async"><b>${catName(c)}</b></button>`).join('')).join('')}</div></div>
  <div class="sec" id="s-popular"><h2>${L('Showroom Store','Pekua Showroom')}</h2><button class="link" data-go="shop" data-all>${L('See all','Ona zote')}</button></div>
- <div class="grid pop">${S.products.slice(0,8).map(card).join('')}</div>
+ <div class="grid pop">${S.products.length?S.products.slice(0,8).map(card).join(''):skel(8)}</div>
  ${S.products.length>4?`<div style="text-align:center;margin:16px 0 4px"><button class="btn b-acc" data-go="shop" data-all>${L(`See all products (${S.products.length})`,`Ona fanicha zote (${S.products.length})`)}</button></div>`:''}
  <div class="sec" id="s-ideas"><h2>${L('Design ideas','Chagua Designs')}</h2></div>
  <p class="muted" style="margin:-4px 0 10px">${L('Like a style? Vincent can make a similar piece to order, in your size and colour. These are sample photos for ideas, not pieces from our workshop (free stock photos from Pexels, Vecteezy.com and similar sites).','Umependa design? Vincent anaweza kukutengenezea kama hii, kwa size na rangi unayotaka. Hizi ni picha za mfano tu, si kazi ya workshop yetu (picha za bure kutoka Pexels, Vecteezy.com na tovuti kama hizo).')}</p>
@@ -285,7 +287,7 @@ shop:()=>{const q=S.q.toLowerCase();const ps=S.products.filter(p=>(S.cat==='all'
  <input id="q" type="search" placeholder="${L('Search e.g. couch, kitchen, table','Tafuta k.m. kochi, jikoni, meza')}" value="${esc(S.q)}" aria-label="${L('Search furniture','Tafuta fanicha')}" style="margin:6px 0 12px">
  <div class="chips">${['all',...CATS.map(x=>x[0])].map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c==='all'?L('All','Zote'):catName(c)}</button>`).join('')}</div>
  ${ps.length?`<div class="row" style="border:0;padding:2px 0 10px"><span class="muted">${L(`Showing ${Math.min(S.limit,ps.length)} of ${ps.length}`,`Inaonyesha ${Math.min(S.limit,ps.length)} kati ya ${ps.length}`)}</span>${ps.length>S.limit?`<button class="btn b-ghost" data-moreall style="min-height:40px">${L('See all','Ona zote')} (${ps.length})</button>`:''}</div>
- <div class="grid">${ps.slice(0,S.limit).map(card).join('')}</div>
+ <div class="grid">${!S.products.length?skel(8):ps.slice(0,S.limit).map(card).join('')}</div>
  <div class="btns" style="justify-content:center;margin:18px 0 6px">${ps.length>S.limit?`<button class="btn b-acc" data-moreone>${L(`See more (${Math.min(PAGE,ps.length-S.limit)} more)`,`Ona zaidi (${Math.min(PAGE,ps.length-S.limit)} zaidi)`)}</button><button class="btn b-ghost" data-moreall>${L('See all','Ona zote')}</button>`:''}${Math.min(S.limit,ps.length)>6?`<button class="btn b-ghost" data-totop>${L('↑ Back to top','↑ Rudi juu')}</button>`:''}</div>`:`<div class="panel"><b>${L('Photos coming soon.','Picha zinakuja soon.')}</b><p class="muted" style="margin:4px 0 10px">${L(`Vincent makes ${what} to order. Ask him on WhatsApp for photos of his work.`,`Vincent anatengeneza ${what} kwa oda. Mwulize kwa WhatsApp akutumie picha za kazi yake.`)}</p><a class="btn b-wa" href="${wa(L('Hello Vincent, I am looking for: ','Habari Vincent, natafuta: ')+(S.q||what))}" target="_blank" rel="noopener">${L('Ask on WhatsApp','Uliza kwa WhatsApp')}</a></div>`}${S.cat!=='all'&&ideasFor(S.cat).length?`<h2 style="margin:26px 0 4px">${L('Design ideas','Chagua Designs')}: ${catName(S.cat)}</h2><p class="muted" style="margin:0 0 12px">${L('Sample photos of styles Vincent can make for you, to your size and colour.','Picha za mfano za designs Vincent anaweza kukutengenezea, kwa size na rangi yako.')}</p><div class="grid">${ideasFor(S.cat).map(([[f,en,sw],i])=>`<button class="card idea" data-idea="${i}" aria-label="${L('View photo','Ona picha')}: ${L(en,sw)}"><div class="pic"><img src="/img/ideas/${f}.jpg" loading="lazy" decoding="async" alt="${L(en,sw)} (sample photo)"></div><span class="bd"><b>${L(en,sw)}</b><span class="link">${L('View photo & details','Ona picha na details')}</span></span></button>`).join('')}</div>`:''}</div>`},
 
 item:()=>{const p=S.products.find(x=>x.id===S.item);if(!p)return V.shop();
@@ -371,13 +373,15 @@ const IDEA_CAT={'carved-wooden-sofa-set':'couch','wooden-sofa-set-white-cushions
 const ideasFor=c=>IDEAS.map((x,i)=>[x,i]).filter(([x])=>(IDEA_CAT[x[0]]||'custom').split(' ').includes(c));
 // Auto-scrolling "What we make" strip: drifts left, pauses while touched/hovered, loops seamlessly
 let runRAF=0;
+let runPos=0;
 function startRun(){cancelAnimationFrame(runRAF);const r=$('#run');if(!r)return;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- let paused=false,resume=0,acc=0,last=0;const pause=()=>{paused=true;clearTimeout(resume)},later=()=>{clearTimeout(resume);resume=setTimeout(()=>paused=false,2500)};
+ let paused=false,resume=0,last=0,pos=runPos;r.scrollLeft=pos;
+ const pause=()=>{paused=true;clearTimeout(resume)},later=()=>{clearTimeout(resume);resume=setTimeout(()=>{pos=r.scrollLeft;paused=false},2500)};
  r.addEventListener('pointerenter',pause);r.addEventListener('pointerleave',later);r.addEventListener('touchstart',pause,{passive:true});r.addEventListener('touchend',later,{passive:true});r.addEventListener('focusin',pause);r.addEventListener('focusout',later);r.addEventListener('wheel',()=>{pause();later()},{passive:true});
- const step=t=>{if(!document.body.contains(r))return;const dt=last?Math.min(t-last,50):16;last=t;
-  if(!paused&&!document.hidden){acc+=dt*0.035;if(acc>=1){const px=Math.floor(acc);acc-=px;r.scrollLeft+=px}}
-  const half=r.scrollWidth/2;if(r.scrollLeft>=half)r.scrollLeft-=half;else if(r.scrollLeft<=0&&paused)r.scrollLeft+=half;
+ const step=t=>{if(!document.body.contains(r))return;const dt=last?Math.min(t-last,50):16;last=t;const half=r.scrollWidth/2;
+  if(half>r.clientWidth*.5){if(!paused&&!document.hidden){pos+=dt*0.035;if(pos>=half)pos-=half;r.scrollLeft=pos;runPos=pos}
+   else if(paused){const x=r.scrollLeft;if(x>=half){r.scrollLeft=x-half}else if(x<=0){r.scrollLeft=x+half}runPos=r.scrollLeft}}
   runRAF=requestAnimationFrame(step)};runRAF=requestAnimationFrame(step)}
 // Woodwork icons for the Sections menu
 const JI={
@@ -425,8 +429,9 @@ document.addEventListener('keydown',e=>{if($('#lb').hidden)return;if(e.key==='Es
 /* ===== Secure management (Firebase) ===== */
 const ADMIN='nicodemusmuhati@gmail.com', DOMAIN='users.leofurniture.app';
 let fb=null;
-if(CFG.apiKey&&initializeApp){const fapp=initializeApp(CFG);fb={app:fapp,auth:getAuth(fapp),db:getFirestore(fapp)};
+if(CFG.apiKey&&initializeApp){const fapp=initializeApp(CFG);fb={app:fapp,auth:getAuth(fapp),db:(()=>{try{return initializeFirestore(fapp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(x){return getFirestore(fapp)}})()};
  if(APPCHECK_KEY)import(FB_CDN+'firebase-app-check.js').then(ac=>ac.initializeAppCheck(fapp,{provider:new ac.ReCaptchaEnterpriseProvider(APPCHECK_KEY),isTokenAutoRefreshEnabled:true})).catch(()=>{})}
+if(!fb)S.products=DEF.slice();
 Object.assign(S,{user:null,role:null,live:false,remote:0,pinOn:null,editors:[],logs:[],editing:null,busy:false});
 const isGoogleAdmin=()=>S.role==='admin';
 const label=()=>S.user?(S.user.email&&S.user.email.endsWith('@'+DOMAIN)?'Owner PIN':S.user.email):'';
@@ -447,10 +452,11 @@ const logAct=(action,product)=>addDoc(collection(fb.db,'log'),{uid:S.user.uid,wh
 if(fb){
  onSnapshot(query(collection(fb.db,'products'),orderBy('order')),snap=>{
   S.live=true;S.remote=snap.size;
-  if(snap.size)S.products=snap.docs.map(d=>({id:d.id,...d.data()}));
+  S.products=snap.size?snap.docs.map(d=>({id:d.id,...d.data()})):DEF.slice();
   if(S.view==='manage'){const l=$('#plist');if(l)l.innerHTML=prodRows();const s=$('#seed');if(s)s.hidden=!missingStarters().length}
   else render();
- },()=>{});
+ },()=>{if(!S.products.length){S.products=DEF.slice();render()}});
+ setTimeout(()=>{if(!S.products.length){S.products=DEF.slice();render()}},9000);
  onAuthStateChanged(fb.auth,async u=>{
   S.user=u;S.role=null;
   if(u){
@@ -820,7 +826,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209084853';let bldAsk=false;
+const BUILD='20261209085210';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
