@@ -722,7 +722,12 @@ document.addEventListener('click',async e=>{
 // ---- Leo backdrop: cut the furniture out (Cloudflare background removal) and stand it on the Leo Furniture backdrop.
 // The original photos are kept in /photos as "<productId>~orig~<main|photoId>", so the button can undo it.
 const isBd=u=>/^data:image\/[a-z]+(;[^;,]*)*;bd=1[;,]/i.test(u||'');
-let BDIMG=null;const bdImg=()=>BDIMG||(BDIMG=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src='/img/leo-room.jpg'}));
+const BDS={room:{src:'/img/leo-room.jpg',name:'Living room',sub:'Wooden floor',base:.9,top:.17},bedroom:{src:'/img/bd-bedroom.jpg',name:'Bedroom',sub:'Soft carpet',base:.9,top:.17},
+ garden:{src:'/img/bd-garden.jpg',name:'Garden',sub:'Lawn: hides rough bottoms',base:.88,top:.14,front:'/img/bd-garden-front.png'},studio:{src:'/img/bd-studio.jpg',name:'Studio',sub:'Plain, fits anything',base:.86,top:.12}};
+// Was the photo taken on grass? Look for green in the bottom part of the photo.
+const onGrass=async src=>{try{const im=await loadImg(src),c=document.createElement('canvas'),w=80,h=60;c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);const d=g.getImageData(0,Math.round(h*.7),w,h-Math.round(h*.7)).data;let gr=0;for(let i=0;i<d.length;i+=4){const r=d[i],G=d[i+1],b=d[i+2];if(G>r*1.1&&G>b*1.1&&G-Math.min(r,b)>15)gr++}return gr/(d.length/4)>.15}catch(x){return false}};
+const bdFor=cat=>cat==='bed'?'bedroom':['couch','chair','coffee','table'].includes(cat)?'room':'studio';
+const BDIMGS={};const bdImg=src=>BDIMGS[src]||(BDIMGS[src]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src}));
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('cut'));i.src=src});
 const bdOrigs=pid=>getDocs(query(collection(fb.db,'photos'),where('pid','>=',pid+'~orig~'),where('pid','<',pid+'~orig~')));
 // Clean the cut-out: drop specks and thin bits (grass, threads, floor cracks) and keep only the furniture itself.
@@ -756,21 +761,25 @@ async function dropOldSig(d,W,H){const lg=await wmLogo(),n=W*H,s=Math.min(W,H);l
    for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1,x>0&&y>0?i-W-1:-1,x<W-1&&y>0?i-W+1:-1,x>0&&y<H-1?i+W-1:-1,x<W-1&&y<H-1?i+W+1:-1])if(j>=0&&!mk[j]){const A=d[j*4+3];r+=d[j*4]*A;G+=d[j*4+1]*A;b+=d[j*4+2]*A;wa+=A;a+=A;k++}
    if(k)set.push([i,wa?r/wa:0,wa?G/wa:0,wa?b/wa:0,a/k])}
   if(!set.length)break;for(const[i,r,G,b,a]of set){d[i*4]=r;d[i*4+1]=G;d[i*4+2]=b;d[i*4+3]=a;mk[i]=0}}}
-async function cutOut(path){
+async function cutOut(path,keepGreen){
  const im=await loadImg('/cdn-cgi/image/segment=foreground,format=png,fit=scale-down,width=1000'+path);
  const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
  const id=g.getImageData(0,0,W,H),d=id.data,n=W*H,al=new Uint8Array(n);let clear=0;for(let i=0;i<n;i++){al[i]=d[i*4+3];if(al[i]<20)clear++}
  if(clear<n*.03)throw new Error('nocut');
  await dropOldSig(d,W,H);for(let i=0;i<n;i++)al[i]=d[i*4+3];
+ let grass=null;if(keepGreen){let r=0,G=0,b=0,k=0;for(let i=0;i<n;i++)if(al[i]>100){const R=d[i*4],g2=d[i*4+1],B=d[i*4+2];if(g2>R*1.08&&g2>B*1.08){r+=R;G+=g2;b+=B;k++}}if(k>n*.01)grass=[r/k,G/k,b/k]}
+ if(!keepGreen){let gy0=H,gy1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x+=3)if(al[y*W+x]>100){if(y<gy0)gy0=y;gy1=y}
+  const from=gy1-(gy1-gy0)*.22;for(let y=Math.max(0,from|0);y<=gy1;y++)for(let x=0;x<W;x++){const i=y*W+x,r=d[i*4],G=d[i*4+1],b=d[i*4+2];if(G>r*1.12&&G>b*1.12&&G-Math.min(r,b)>18){al[i]=0;d[i*4+3]=0}}}
  const keep=cleanMask(al,W,H),mc=document.createElement('canvas');mc.width=W;mc.height=H;const mg=mc.getContext('2d'),md=mg.createImageData(W,H);for(let i=0;i<n;i++){md.data[i*4+3]=keep[i]}mg.putImageData(md,0,0);
  const fc=document.createElement('canvas');fc.width=W;fc.height=H;const fg=fc.getContext('2d',{willReadFrequently:true});fg.filter='blur(1.2px)';fg.drawImage(mc,0,0);const soft=fg.getImageData(0,0,W,H).data;
  let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=Math.min(al[i],soft[i*4+3]);d[i*4+3]=a;if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
  g.putImageData(id,0,0);if(x1<0||(x1-x0)*(y1-y0)<n*.03)throw new Error('empty');
- return{c,b:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}}
-async function onBackdrop(path){
- const[{c:cc,b},bg]=await Promise.all([cutOut(path),bdImg()]);if(!bg)throw new Error('nobg');
+ return{c,b:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1},grass}}
+async function onBackdrop(path,key){const B=BDS[key]||BDS.room;
+ const[{c:cc,b,grass},bg,fr]=await Promise.all([cutOut(path,key==='garden'),bdImg(B.src),B.front?bdImg(B.front):null]);if(!bg)throw new Error('nobg');
  const S=1000,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(bg,0,0,S,S);
- const base=S*.9,top=S*.17,k=Math.min(S*.8/b.w,(base-top)/b.h),dw=b.w*k,dh=b.h*k,dx=(S-dw)/2,dy=base-dh;
+ const gcol=grass?`rgb(${grass.map(v=>Math.round(v)).join(',')})`:null;if(gcol){g.save();g.globalCompositeOperation='color';g.globalAlpha=.55;g.fillStyle=gcol;g.fillRect(0,S*.58,S,S*.42);g.restore()}
+ const base=S*B.base,top=S*B.top,k=Math.min(S*.8/b.w,(base-top)/b.h),dw=b.w*k,dh=b.h*k,dx=(S-dw)/2,dy=base-dh;
  // shadow the furniture casts on the floor (its own outline, squashed flat and blurred) + a dark contact line under it
  const sh=document.createElement('canvas');sh.width=S;sh.height=S;const sg=sh.getContext('2d');sg.drawImage(cc,b.x,b.y,b.w,b.h,dx,base-dh*.16,dw,dh*.16);sg.globalCompositeOperation='source-in';sg.fillStyle='#1a0d05';sg.fillRect(0,0,S,S);
  g.save();g.globalAlpha=.42;g.filter=`blur(${Math.round(S*.014)}px)`;g.drawImage(sh,S*.012,S*.006);g.restore();
@@ -778,18 +787,22 @@ async function onBackdrop(path){
  // same room light on the furniture as on the walls, so it does not look pasted on
  const fc=document.createElement('canvas');fc.width=fc.height=S;const fg=fc.getContext('2d');fg.drawImage(cc,b.x,b.y,b.w,b.h,dx,dy,dw,dh);fg.globalCompositeOperation='source-atop';
  const rg=fg.createLinearGradient(0,dy,0,base);rg.addColorStop(0,'rgba(255,246,230,.10)');rg.addColorStop(1,'rgba(30,15,5,.16)');fg.fillStyle=rg;fg.fillRect(0,0,S,S);g.drawImage(fc,0,0);
+ if(fr){const fh=S*.12,t2=document.createElement('canvas');t2.width=S;t2.height=Math.round(fh);const tg=t2.getContext('2d');tg.drawImage(fr,0,0,S,fh);tg.drawImage(fr,S*.02,fh*.15,S,fh*.85);if(gcol){tg.globalCompositeOperation='source-atop';tg.globalAlpha=.5;tg.fillStyle=gcol;tg.fillRect(0,0,S,fh)}g.drawImage(t2,0,base+S*.022-fh)}// grass in front of the feet
  await stamp(c,null,'sig');return markUrl(c.toDataURL('image/jpeg',.88),['lf=2','en=1','bd=1'])}
+document.addEventListener('click',e=>{const k=e.target.closest('[data-bdpick]');if(!k)return;closeModal();const b=document.querySelector(`[data-pbd="${k.dataset.pid}"]`);if(!b)return;b.dataset.bg=k.dataset.bdpick;b.click();setTimeout(()=>{delete b.dataset.bg},50)});
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-pbd]');if(!t||!fb||!S.user)return;const p=S.products.find(x=>x.id===t.dataset.pbd);if(!p)return;
  const label=t.textContent,by={updatedAt:serverTimestamp(),updatedBy:S.user.uid};t.disabled=true;
  try{
   if(!isBd(p.img)){
+   const key=t.dataset.bg;if(!key){const sug=(await onGrass(p.img))?'garden':bdFor(p.cat);t.disabled=false;
+    modal(`<h3 style="margin:0 0 4px">Choose a background</h3><p class="muted" style="margin:0 0 12px">For ${esc(p.name)}. You can undo it any time.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${Object.entries(BDS).map(([k,v])=>`<button class="btn b-ghost" data-bdpick="${k}" data-pid="${p.id}" style="display:grid;gap:4px;padding:6px;min-height:0;text-align:left;${k===sug?'outline:3px solid var(--gold,#c98a3d)':''}"><img src="${v.src}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"><b>${v.name}${k===sug?' ★':''}</b><span class="muted" style="font-size:.85em">${v.sub}</span></button>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:.85em">★ suggested for this photo. Photos taken on grass look best on Garden: the real grass stays and blends in.</p><button class="btn b-ghost" onclick="document.getElementById('modal').classList.remove('show')" style="margin-top:10px;width:100%">Cancel</button>`);return}
    const sn=await getDocs(query(collection(fb.db,'photos'),where('pid','==',p.id)));
    const items=[{key:'main',path:`/pimg/${p.id}.jpg?v=${Date.now()}`,img:p.img,ref:doc(fb.db,'products',p.id)},...sn.docs.filter(d=>!isBd(d.data().img)).map(d=>({key:d.id,path:`/pphoto/${d.id}.jpg?v=${Date.now()}`,img:d.data().img,ref:d.ref}))];
-   const out=[];for(const[i,it]of items.entries()){t.textContent=`Cutting out photo ${i+1} of ${items.length}…`;out.push(await onBackdrop(it.path))}
+   const out=[];for(const[i,it]of items.entries()){t.textContent=`Cutting out photo ${i+1} of ${items.length}…`;out.push(await onBackdrop(it.path,key))}
    t.textContent='Saving…';
    for(const[i,it]of items.entries()){await setDoc(doc(fb.db,'photos',`o_${p.id}_${it.key}`.slice(0,140)),{pid:`${p.id}~orig~${it.key}`,img:it.img,order:0,...by});await setDoc(it.ref,{img:out[i],...by},{merge:true})}
-   S.photos={};logAct('Leo backdrop on',p.name);toast('Done. '+p.name+' now shows on the Leo backdrop. Tap "Original photos" to undo.')}
+   S.photos={};logAct('Leo backdrop on ('+key+')',p.name);toast('Done. '+p.name+' now shows on the Leo backdrop. Tap "Original photos" to undo.')}
   else{
    const sn=await bdOrigs(p.id);if(!sn.size){toast('The original photos for this product were not found.');return}
    t.textContent='Restoring…';
