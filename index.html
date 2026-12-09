@@ -191,8 +191,7 @@ const FB_CDN='https://www.gstatic.com/firebasejs/13.3.0/';
 const APPCHECK_KEY='6LfhaSwuAAAAAM7Bp-YmtdcBk2iE0o7IzCXpYQdK';
 const CFG={apiKey:"AIzaSyDH0sjRmWis7xKO7X2DQgGpDutXG5Qx1SA",authDomain:"leo-furniture-d0b59.firebaseapp.com",projectId:"leo-furniture-d0b59",storageBucket:"leo-furniture-d0b59.firebasestorage.app",messagingSenderId:"71987051279",appId:"1:71987051279:web:1851d8aa29d5abc9a55c7a"};
 let initializeFirestore,persistentLocalCache,persistentMultipleTabManager,initializeApp,deleteApp,getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword,getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment;
-if(CFG.apiKey){try{const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js')]);
-({initializeApp,deleteApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword}=b);({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment}=c)}catch(e){}}
+const FBP=CFG.apiKey?Promise.all([import(FB_CDN+'firebase-app.js'),import(FB_CDN+'firebase-auth.js'),import(FB_CDN+'firebase-firestore.js')]).then(([a,b,c])=>{({initializeApp,deleteApp}=a);({getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword}=b);({initializeFirestore,persistentLocalCache,persistentMultipleTabManager,getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs,addDoc,serverTimestamp,query,orderBy,limit,where,increment}=c);return true}).catch(()=>false):Promise.resolve(false);
 // Firebase web settings (public by design; security comes from firestore.rules)
 {
 const PHONE='254729754199', MPESA='0729754199', SHOW_PRICES=true;
@@ -219,7 +218,7 @@ const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let S={view:'home',cat:'all',item:null,q:'',
- products:[],cur:load('leo_cur','KES'),rate:load('leo_rate',129),list:load('leo_list',[]),lang:load('leo_lang',/^sw/i.test(navigator.language||'')?'sw':'en')};
+ products:(Array.isArray(window.__P)?window.__P:[]).map(p=>({...p,img:'/pimg/'+encodeURIComponent(p.id)+'.jpg?v='+(p.v||0)})),cur:load('leo_cur','KES'),rate:load('leo_rate',129),list:load('leo_list',[]),lang:load('leo_lang',/^sw/i.test(navigator.language||'')?'sw':'en')};
 const $=s=>document.querySelector(s), app=$('#app');
 const L=(en,sw)=>S.lang==='sw'?sw:en;
 const PAGE=12;S.limit=PAGE;
@@ -429,9 +428,8 @@ document.addEventListener('keydown',e=>{if($('#lb').hidden)return;if(e.key==='Es
 /* ===== Secure management (Firebase) ===== */
 const ADMIN='nicodemusmuhati@gmail.com', DOMAIN='users.leofurniture.app';
 let fb=null;
-if(CFG.apiKey&&initializeApp){const fapp=initializeApp(CFG);fb={app:fapp,auth:getAuth(fapp),db:(()=>{try{return initializeFirestore(fapp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(x){return getFirestore(fapp)}})()};
- if(APPCHECK_KEY)import(FB_CDN+'firebase-app-check.js').then(ac=>ac.initializeAppCheck(fapp,{provider:new ac.ReCaptchaEnterpriseProvider(APPCHECK_KEY),isTokenAutoRefreshEnabled:true})).catch(()=>{})}
-if(!fb)S.products=DEF.slice();
+function fbStart(){if(CFG.apiKey&&initializeApp){const fapp=initializeApp(CFG);fb={app:fapp,auth:getAuth(fapp),db:(()=>{try{return initializeFirestore(fapp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(x){return getFirestore(fapp)}})()};
+ if(APPCHECK_KEY)import(FB_CDN+'firebase-app-check.js').then(ac=>ac.initializeAppCheck(fapp,{provider:new ac.ReCaptchaEnterpriseProvider(APPCHECK_KEY),isTokenAutoRefreshEnabled:true})).catch(()=>{})}}
 Object.assign(S,{user:null,role:null,live:false,remote:0,pinOn:null,editors:[],logs:[],editing:null,busy:false});
 const isGoogleAdmin=()=>S.role==='admin';
 const label=()=>S.user?(S.user.email&&S.user.email.endsWith('@'+DOMAIN)?'Owner PIN':S.user.email):'';
@@ -449,7 +447,7 @@ const busy=(on)=>{S.busy=on;document.querySelectorAll('#app button').forEach(b=>
 const logAct=(action,product)=>addDoc(collection(fb.db,'log'),{uid:S.user.uid,who:label(),action,product:product||'',at:serverTimestamp()}).catch(()=>{});
 
 /* live product list for every visitor */
-if(fb){
+function fbListen(){if(fb){
  onSnapshot(query(collection(fb.db,'products'),orderBy('order')),snap=>{
   S.live=true;S.remote=snap.size;
   S.products=snap.size?snap.docs.map(d=>({id:d.id,...d.data()})):DEF.slice();
@@ -477,7 +475,7 @@ if(fb){
   }
   if(S.view==='manage')render();
  });
-}
+}}
 async function loadSecurity(){
  try{
   const c=await getDoc(doc(fb.db,'config','security'));S.pinOn=c.exists()?!!c.data().pinLoginEnabled:false;
@@ -826,7 +824,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209085210';let bldAsk=false;
+const BUILD='20261209085815';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
@@ -902,10 +900,10 @@ const fbkHTMLform=()=>`<div class="sec"><h2>${L('Private comments','Maoni ya far
   <label>${L('Your comment','Maoni yako')}<textarea name="x" rows="4" required maxlength="1000"></textarea></label>
   <button class="btn b-wal">${L('Send privately','Tuma kwa faragha')}</button></form>`;
 
-if(fb&&where){
+function fbExtra(){if(fb&&where){
  onSnapshot(query(collection(fb.db,'reviews'),where('status','==','approved')),snap=>{S.reviews=snap.docs.map(d=>({id:d.id,...d.data()}));if(S.view!=='manage'&&!typing())render()},()=>{});
  if(location.hash!=='#manage'&&once('leo_visit_'+dayId()))bump('visits',dayId(),'n');
-}
+}}
 document.addEventListener('click',e=>{
  const it=e.target.closest('[data-item]');if(it&&once('leo_pv_'+it.dataset.item))bump('pstats',it.dataset.item,'views');
  const w=e.target.closest('[data-wa]');if(w)bump('pstats',w.dataset.wa,'wa');
@@ -968,6 +966,7 @@ const route=()=>{const h=location.hash;if(h==='#manage')return go('manage');
 addEventListener('hashchange',route);route();
 
 render();
+FBP.then(ok=>{fbStart();if(!fb){if(!S.products.length)S.products=DEF.slice();render();return}fbListen();fbExtra();render()});
 }
 </script>
 </body>

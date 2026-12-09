@@ -11,9 +11,9 @@ export const STARTERS = {
 };
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export async function getProduct(id) {
+export async function getProduct(id, fresh) {
   try {
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/products/${encodeURIComponent(id)}?key=${KEY}`, { cf: { cacheTtl: 120 } });
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/products/${encodeURIComponent(id)}?key=${KEY}`, fresh ? {} : { cf: { cacheTtl: 120 } });
     if (!r.ok) return null;
     const f = (await r.json()).fields || {};
     const v = k => f[k]?.stringValue ?? (f[k]?.integerValue != null ? Number(f[k].integerValue) : f[k]?.doubleValue ?? '');
