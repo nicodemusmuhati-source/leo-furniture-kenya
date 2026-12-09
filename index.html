@@ -45,6 +45,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .top{position:sticky;top:0;z-index:5;background:var(--wal);color:#fff;display:flex;align-items:center;gap:10px;padding:10px var(--side)}
 :root{--side:calc(max(4vw,14px) + max(0px,(100% - 1100px)/2))}
+@media(min-width:1280px){:root{--side:calc(max(4vw,14px) + max(0px,(100% - min(1440px,92vw))/2))}}
 .top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:1}
 .top b{font-weight:800;font-size:19px;letter-spacing:-.3px}
 .top small{display:block;font-size:12px;opacity:.9;color:#f2c27a;font-weight:600;letter-spacing:.1px}
@@ -134,13 +135,15 @@ button.idea{font:inherit;text-align:left;padding:0;cursor:pointer;color:inherit}
 @media(min-width:1024px){.topnav{order:0;flex:0 1 520px;margin-left:auto}.top .brand{flex:0 1 auto}}
 .padjump{padding-top:0}
 .sec[id]{scroll-margin-top:calc(var(--hh,120px) + 58px)}
-.jump{position:fixed;right:max(14px,2vw);bottom:calc(78px + env(safe-area-inset-bottom));z-index:7;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px}
+.jump{position:relative;flex:none;z-index:7}
+.jump .jumpmenu{position:absolute;right:0;top:calc(100% + 8px)}
+@media(max-width:600px){.jumpbtn .jl,.jumpbtn .car{display:none}.jumpbtn{padding:0 10px!important}.jump .jumpmenu{position:fixed;right:10px;left:auto;top:calc(var(--hh,110px) - 46px)}.top b{white-space:nowrap;font-size:17px}.top{gap:8px}.top .cur{padding:6px 8px;font-size:13px}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hact{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px!important;padding-bottom:0!important}.hact .btn{flex:1 1 140px;max-width:260px}
 .jump[hidden]{display:none}
 .jumpbtn{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:2px solid #fff;border-radius:999px;background:linear-gradient(180deg,#f2c27a,#e0a54f);color:#2a1a0f;font:inherit;font-weight:700;font-size:14px;box-shadow:0 4px 14px #3a241459,inset 0 1px 0 #fff7;cursor:pointer}
 .jumpbtn .car{transition:transform .2s;font-size:12px}.jump.open .car{transform:rotate(180deg)}
-.jumpmenu{max-height:calc(100vh - 230px);overflow:auto;background:linear-gradient(180deg,#6b4428,#4a2c18);border:1.5px solid #2a1709;border-radius:16px;box-shadow:0 12px 30px #1a0d0580,inset 0 1px 0 #ffffff26;padding:8px;display:grid;min-width:240px;animation:jm .15s ease-out}
+.jumpmenu{max-height:calc(100vh - 160px);overflow:auto;background:linear-gradient(180deg,#6b4428,#4a2c18);border:1.5px solid #2a1709;border-radius:16px;box-shadow:0 12px 30px #1a0d0580,inset 0 1px 0 #ffffff26;padding:8px;display:grid;min-width:240px;animation:jm .15s ease-out}
 .jumpmenu[hidden]{display:none}
 @keyframes jm{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .jumpmenu .ji{width:34px;height:34px;flex:none;padding:3px;border-radius:9px;background:#f6ead9;box-shadow:inset 0 -1px 0 #0000002e}
@@ -176,13 +179,13 @@ form{display:grid;gap:12px}
     <span><b>Leo Furniture</b><small id="tag"><span style="white-space:nowrap">Real Craft.</span> <span style="white-space:nowrap">Real Quality.</span> <span style="white-space:nowrap">Real Kenyan.</span></small></span>
   </a>
   <nav class="topnav" id="topnav" aria-label="Main menu"></nav>
+  <div class="jump" id="jump" hidden><button class="jumpbtn" id="jumpbtn" aria-label="Sections" aria-haspopup="true" aria-expanded="false" aria-controls="jumpmenu"></button><div class="jumpmenu" id="jumpmenu" role="menu" hidden></div></div>
   <button class="cur" id="lang">Kiswahili</button>
   <button class="cur" id="cur" aria-label="Switch currency">KES</button>
 </header>
 <main id="app"><div class="wrap" style="padding:28px 0"><h1>Leo Furniture: handmade furniture from Serem, Kenya</h1>
 <p>Wall units, kitchen cabinets, classic and coffee tables, executive couches, executive beds and interior design by Vincent and the Leo Furniture workshop in Serem, Nandi County. Delivered across Kenya. Call or WhatsApp +254 729 754 199.</p></div></main>
 <nav class="tabs" id="tabs"></nav>
-<div class="jump" id="jump" hidden><button class="jumpbtn" id="jumpbtn" aria-haspopup="true" aria-expanded="false" aria-controls="jumpmenu"></button><div class="jumpmenu" id="jumpmenu" role="menu" hidden></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="lb" id="lb" hidden></div>
 <div class="modal" id="modal"><div class="panel" id="mbody"></div></div>
@@ -259,7 +262,7 @@ function tabs(){
  $('#topnav').innerHTML=items.map(btn).join('');
  const J=[['store',L('Buy from Store','Nunua kwa Duka'),JI.cart],['s-make',L('What we make','Tunachotengeneza'),JI.saw],['s-popular',L('Showroom Store','Pekua Showroom'),JI.chair],['s-ideas',L('Design ideas','Chagua Designs'),JI.square],['s-deliver',L('We deliver to','Tunadeliver hadi'),JI.truck],['top',L('Back to top','Rudi juu'),JI.up]];
  $('#jumpmenu').innerHTML=`<b class="jh">${L('Go to section','Nenda kwa sehemu')}</b>`+J.map(([id,l,ic])=>`<button role="menuitem" data-jump="${id}"><svg class="ji" viewBox="0 0 32 32" aria-hidden="true">${ic}</svg>${l}</button>`).join('');
- $('#jumpbtn').innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>${L('Sections','Sehemu')}<span class="car" aria-hidden="true">▾</span>`;
+ $('#jumpbtn').innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="jl">${L('Sections','Sehemu')}</span><span class="car" aria-hidden="true">▾</span>`;
  $('#jump').hidden=S.view==='manage';if(S.view==='manage')closeJump();app.classList.toggle('padjump',S.view!=='home'&&S.view!=='manage');
  $('#cur').textContent=S.cur;$('#cur').hidden=!SHOW_PRICES;
  $('#lang').textContent=L('Kiswahili','English');$('#lang').setAttribute('aria-label',L('Badilisha lugha iwe Kiswahili','Switch language to English'));
@@ -825,7 +828,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209090559';let bldAsk=false;
+const BUILD='20261209090824';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
