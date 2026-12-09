@@ -775,8 +775,24 @@ async function cutOut(path,keepGreen){
  let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=Math.min(al[i],soft[i*4+3]);d[i*4+3]=a;if(a>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
  g.putImageData(id,0,0);if(x1<0||(x1-x0)*(y1-y0)<n*.03)throw new Error('empty');
  return{c,b:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1},grass}}
+// Gentle mode: the product is never cut. Cloudflare's cut-out only tells us roughly where the furniture is;
+// we keep the ORIGINAL photo there plus a generous margin around it, and fade that margin softly into the backdrop.
+async function softOut(path){
+ const[im,cut]=await Promise.all([loadImg(path),loadImg('/cdn-cgi/image/segment=foreground,format=png,fit=scale-down,width=1000'+path)]);
+ const W=cut.naturalWidth,H=cut.naturalHeight,n=W*H,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(cut,0,0);const ca=g.getImageData(0,0,W,H).data,al=new Uint8Array(n);let clear=0;for(let i=0;i<n;i++){al[i]=ca[i*4+3];if(al[i]<20)clear++}
+ if(clear<n*.03)throw new Error('nocut');
+ const keep=cleanMask(al,W,H),R=Math.max(6,Math.round(Math.min(W,H)*.03));
+ const mc=document.createElement('canvas');mc.width=W+4*R;mc.height=H+4*R;const mg=mc.getContext('2d'),md=mg.createImageData(W,H);for(let i=0;i<n;i++)md.data[i*4+3]=keep[i];
+ const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;tmp.getContext('2d').putImageData(md,0,0);
+ mg.filter=`blur(${R}px)`;mg.drawImage(tmp,2*R,2*R);const soft=mg.getImageData(2*R,2*R,W,H).data;
+ g.clearRect(0,0,W,H);g.drawImage(im,0,0,W,H);const id=g.getImageData(0,0,W,H),d=id.data;
+ await dropOldSig(d,W,H);
+ let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=Math.min(255,soft[i*4+3]*2.6);d[i*4+3]=keep[i]?255:a;if(d[i*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ g.putImageData(id,0,0);if(x1<0||(x1-x0)*(y1-y0)<n*.03)throw new Error('empty');
+ return{c,b:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1},grass:null}}
 async function onBackdrop(path,key){const B=BDS[key]||BDS.room;
- const[{c:cc,b,grass},bg,fr]=await Promise.all([cutOut(path,key==='garden'),bdImg(B.src),B.front?bdImg(B.front):null]);if(!bg)throw new Error('nobg');
+ const[{c:cc,b,grass},bg,fr]=await Promise.all([softOut(path),bdImg(B.src),B.front?bdImg(B.front):null]);if(!bg)throw new Error('nobg');
  const S=1000,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(bg,0,0,S,S);
  const gcol=grass?`rgb(${grass.map(v=>Math.round(v)).join(',')})`:null;if(gcol){g.save();g.globalCompositeOperation='color';g.globalAlpha=.55;g.fillStyle=gcol;g.fillRect(0,S*.58,S,S*.42);g.restore()}
  const base=S*B.base,top=S*B.top,k=Math.min(S*.8/b.w,(base-top)/b.h),dw=b.w*k,dh=b.h*k,dx=(S-dw)/2,dy=base-dh;
