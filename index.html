@@ -480,7 +480,7 @@ async function loadSecurity(){
 
 const missingStarters=()=>S.remote===0?DEF.slice():DEF.filter(d=>!S.products.some(p=>p.id===d.id));
 const extraRows=pid=>{const a=S.photos[pid];if(a==='loading')return '<span class="muted">Loading extra photos…</span>';if(!Array.isArray(a)||!a.length)return '';return '<span class="muted" style="flex-basis:100%">Extra photos (tap × to remove):</span>'+a.map(x=>`<figure><img src="${x.img}" alt=""><button type="button" data-xdel="${x.id}" data-xpid="${pid}" aria-label="Remove photo">×</button></figure>`).join('')};
-const prodRows=()=>S.products.map(p=>`<div class="row"><div><b>${esc(p.name)}</b><div class="muted">${catName(p.cat)}${p.kes?' · KES '+Number(p.kes).toLocaleString('en-KE'):''}${p.pics?' · '+(p.pics+1)+' photos':''}</div></div><div class="btns"><button class="btn b-ghost" data-pedit="${p.id}" style="min-height:40px">Edit</button><button class="btn b-ghost" data-pbd="${p.id}" style="min-height:40px" title="${isBd(p.img)?'Go back to the original photos':'Show this product on the Leo Furniture backdrop'}">${isBd(p.img)?'↩ Original photos':'🪵 Leo backdrop'}</button><button class="btn b-ghost" data-pdel="${p.id}" style="min-height:40px">Delete</button></div></div>`).join('')||'<p class="muted">No products yet.</p>';
+const prodRows=()=>S.products.map(p=>`<div class="row"><div><b>${esc(p.name)}</b><div class="muted">${catName(p.cat)}${p.kes?' · KES '+Number(p.kes).toLocaleString('en-KE'):''}${p.pics?' · '+(p.pics+1)+' photos':''}</div></div><div class="btns"><button class="btn b-ghost" data-pedit="${p.id}" style="min-height:40px">Edit</button>${BD_ON||isBd(p.img)?`<button class="btn b-ghost" data-pbd="${p.id}" style="min-height:40px" title="${isBd(p.img)?'Go back to the original photos':'Show this product on the Leo Furniture backdrop'}">${isBd(p.img)?'↩ Original photos':'🪵 Leo backdrop'}</button>`:''}<button class="btn b-ghost" data-pdel="${p.id}" style="min-height:40px">Delete</button></div></div>`).join('')||'<p class="muted">No products yet.</p>';
 
 const secHTML=()=>`<div class="sec"><h2>Security</h2></div>
  <div class="panel" style="display:grid;gap:10px">
@@ -721,6 +721,7 @@ document.addEventListener('click',async e=>{
 
 // ---- Leo backdrop: cut the furniture out (Cloudflare background removal) and stand it on the Leo Furniture backdrop.
 // The original photos are kept in /photos as "<productId>~orig~<main|photoId>", so the button can undo it.
+const BD_ON=false;// Leo backdrop button switched off for now (the undo button still shows on products already changed)
 const isBd=u=>/^data:image\/[a-z]+(;[^;,]*)*;bd=1[;,]/i.test(u||'');
 const BDS={prop:{src:'/img/bd-leoprop.jpg',name:'Leo prop',sub:'Our backdrop banner',base:.9,top:.3},room:{src:'/img/bd-room-brand.jpg',name:'Living room',sub:'Wooden floor',base:.9,top:.3},bedroom:{src:'/img/bd-bedroom-brand.jpg',name:'Bedroom',sub:'Soft carpet',base:.9,top:.3},
  garden:{src:'/img/bd-garden-brand.jpg',name:'Garden',sub:'Lawn: hides rough bottoms',base:.9,top:.3,front:'/img/bd-garden-front.png'},studio:{src:'/img/bd-studio-brand.jpg',name:'Studio',sub:'Plain, fits anything',base:.88,top:.3}};
@@ -816,7 +817,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209084345';let bldAsk=false;
+const BUILD='20261209084600';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
