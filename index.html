@@ -257,7 +257,7 @@ const listCount=()=>S.list.reduce((a,x)=>a+x.q,0);
 
 function tabs(){
  const n=listCount();
- const items=[['home',L('Home','Nyumbani')],['shop',L('Shop','Duka')],['list',L('My cart','Cart yangu')],['contact',L('Contact','Wasiliana')]];
+ const items=[['home',L('Home','Nyumbani')],['shop',L('Shop','Duka')],['list',L('My cart','Cart yangu')],['contact',L('Contact Us','Wasiliana Nasi')]];
  const btn=([v,l])=>`<button data-go="${v}" ${v==='shop'?'data-all':''} class="${S.view===v||(v==='shop'&&S.view==='item')?'on':''}" ${S.view===v?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${ICON[v]}</svg><span>${l}</span>${v==='list'&&n?`<span class="badge">${n}</span>`:''}</button>`;
  $('#tabs').innerHTML=items.map(btn).join('');
  $('#topnav').innerHTML=items.map(btn).join('');
@@ -829,7 +829,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209105117';let bldAsk=false;
+const BUILD='20261209105142';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
