@@ -105,6 +105,7 @@ button.idea{font:inherit;text-align:left;padding:0;cursor:pointer;color:inherit}
 .muted{color:var(--soft);font-size:14px}
 .run{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);margin:0 calc(-1*var(--side));padding:4px var(--side) 10px;-webkit-overflow-scrolling:touch}.run::-webkit-scrollbar{display:none}
 .skel .pic{background:linear-gradient(90deg,#ffffff10,#ffffff22,#ffffff10);background-size:200% 100%;animation:shimmer 1.2s linear infinite;aspect-ratio:4/3}.skel i{display:block;height:12px;border-radius:6px;background:#ffffff18}@keyframes shimmer{to{background-position:-200% 0}}
+.cursw{display:inline-flex;border:1.5px solid var(--line,#0002);border-radius:999px;padding:3px;gap:2px;background:#0000000d}.cursw button{border:0;background:none;font:inherit;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;cursor:pointer;color:inherit;min-height:34px}.cursw button.on{background:linear-gradient(180deg,#f2c27a,#e0a54f);color:#2a1a0f;box-shadow:0 2px 6px #0003}
 .runtrack{display:flex;gap:12px;width:max-content}
 .tile{position:relative;flex:0 0 auto;width:clamp(170px,44vw,250px);aspect-ratio:4/3;border:0;border-radius:16px;overflow:hidden;padding:0;cursor:pointer;background:#e9dccb;box-shadow:0 2px 10px #3a24140f}
 .tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}.tile:hover img{transform:scale(1.05)}
@@ -181,7 +182,6 @@ form{display:grid;gap:12px}
   <nav class="topnav" id="topnav" aria-label="Main menu"></nav>
   <div class="jump" id="jump" hidden><button class="jumpbtn" id="jumpbtn" aria-label="Sections" aria-haspopup="true" aria-expanded="false" aria-controls="jumpmenu"></button><div class="jumpmenu" id="jumpmenu" role="menu" hidden></div></div>
   <button class="cur" id="lang">Kiswahili</button>
-  <button class="cur" id="cur" aria-label="Switch currency">KES</button>
 </header>
 <main id="app"><div class="wrap" style="padding:28px 0"><h1>Leo Furniture: handmade furniture from Serem, Kenya</h1>
 <p>Wall units, kitchen cabinets, classic and coffee tables, executive couches, executive beds and interior design by Vincent and the Leo Furniture workshop in Serem, Nandi County. Delivered across Kenya. Call or WhatsApp +254 729 754 199.</p></div></main>
@@ -228,6 +228,7 @@ const $=s=>document.querySelector(s), app=$('#app');
 const L=(en,sw)=>S.lang==='sw'?sw:en;
 const PAGE=12;S.limit=PAGE;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const curSw=()=>SHOW_PRICES?`<span class="cursw" role="group" aria-label="${L('Show price in','Onyesha bei kwa')}">${['KES','USD'].map(c=>`<button type="button" data-curset="${c}" class="${S.cur===c?'on':''}" aria-pressed="${S.cur===c}">${c==='KES'?'KES':'US$'}</button>`).join('')}</span>`:'';
 const money=k=>!SHOW_PRICES||!k?L('Ask for price','Uliza bei'):S.cur==='KES'?'KES '+Math.round(k).toLocaleString('en-KE'):'≈ US$ '+Math.round(k/S.rate).toLocaleString('en-US');
 const PN=p=>L(p.name,p.name_sw||p.name), PD=p=>L(p.desc,p.desc_sw||p.desc);
 const catName=c=>{const x=CATS.find(x=>x[0]===c)||[,'Other','Nyingine'];return L(x[1],x[2])};
@@ -264,7 +265,7 @@ function tabs(){
  $('#jumpmenu').innerHTML=`<b class="jh">${L('Go to section','Nenda kwa sehemu')}</b>`+J.map(([id,l,ic])=>`<button role="menuitem" data-jump="${id}"><svg class="ji" viewBox="0 0 32 32" aria-hidden="true">${ic}</svg>${l}</button>`).join('');
  $('#jumpbtn').innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="jl">${L('Sections','Sehemu')}</span><span class="car" aria-hidden="true">▾</span>`;
  $('#jump').hidden=S.view==='manage';if(S.view==='manage')closeJump();app.classList.toggle('padjump',S.view!=='home'&&S.view!=='manage');
- $('#cur').textContent=S.cur;$('#cur').hidden=!SHOW_PRICES;
+ 
  $('#lang').textContent=L('Kiswahili','English');$('#lang').setAttribute('aria-label',L('Badilisha lugha iwe Kiswahili','Switch language to English'));
 document.documentElement.lang=S.lang;
 }
@@ -298,7 +299,7 @@ item:()=>{const p=S.products.find(x=>x.id===S.item);if(!p)return V.shop();
  return `<div class="wrap"><div class="toprow"><button class="link" data-go="shop" style="padding-left:0">${L('← Back to shop','← Rudi kwa Duka')}</button>${flipBtn()}</div>
  <div class="detail"><div style="display:grid;gap:10px;align-content:start;align-self:start;min-width:0">${gallery(p)}<button class="btn b-ghost" data-dlphoto style="justify-self:start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"></path></svg> ${L('Download this photo','Pakua picha hii')}</button></div><div style="display:grid;gap:12px;align-content:start">
  <span class="muted">${catName(p.cat)}</span><h1 style="font-size:32px">${esc(PN(p))}</h1>
- <span class="price" style="font-size:24px">${money(p.kes)}</span>
+ <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="price" style="font-size:24px">${money(p.kes)}</span>${SHOW_PRICES&&p.kes?curSw():''}</div>
  <p style="margin:0">${esc(PD(p))}</p><p class="muted" style="margin:0">${L('Size','Size')}: ${esc(p.size)} · ${L('Colours, wood and fabric can be changed to your taste.','Rangi, mbao na kitambaa unachagua mwenyewe.')}</p>
  <div class="btns"><a class="btn b-wa" data-wa="${p.id}" href="${wa(msg)}" target="_blank" rel="noopener">${L('Order on WhatsApp','Order kwa WhatsApp')}</a><button class="btn b-acc" data-add="${p.id}">${L('Add to cart','Weka kwa cart')}</button></div>
  <div class="panel"><h3>${L('How to pay with M-Pesa','Jinsi ya kulipa na M-Pesa')}</h3><ol class="steps">${L(
@@ -313,7 +314,7 @@ list:()=>{const rows=S.list.map(x=>({...x,p:S.products.find(p=>p.id===x.id)})).f
  const msg=W('Habari Vincent, nataka ku-order kutoka Leo Furniture:','Hello Vincent, I would like to order from Leo Furniture:')+'\n'+items+(SHOW_PRICES&&tot?`\n${b('Total ya makadirio','Estimated total')}: ${KES(tot)}${quote?b(' + zingine za kuuliza bei',' + items to quote'):''}`:'\n'+b('Tafadhali nitumie bei.','Please send me the prices.'))+'\n'+b('Jina na town yangu','My name and town')+': ';
  return `<div class="wrap"><h1 style="font-size:32px">${L('My cart','Cart yangu')}</h1>
  ${rows.length?`<div class="panel">${rows.map(x=>`<div class="row"><div><b>${esc(PN(x.p))}</b><div class="muted">${money(x.p.kes)}</div></div><div class="qty"><button data-q="${x.id}" data-d="-1" aria-label="${L('Less','Punguza')}">−</button><b>${x.q}</b><button data-q="${x.id}" data-d="1" aria-label="${L('More','Ongeza')}">+</button></div></div>`).join('')}
- ${SHOW_PRICES?`<div class="row"><b>${L('Estimated total','Total ya makadirio')}</b><span class="price">${money(tot)}${quote?' + …':''}</span></div>`:''}</div>
+ ${SHOW_PRICES?`<div class="row"><b>${L('Estimated total','Total ya makadirio')}</b><span class="price">${money(tot)}${quote?' + …':''}</span></div>${tot?`<div style="margin-top:8px">${curSw()}</div>`:''}`:''}</div>
  <p class="muted">${L('Delivery cost depends on your town and is confirmed by Vincent.','Bei ya delivery inategemea town yako, Vincent atakuambia.')}</p>
  <div class="btns"><a class="btn b-wa" data-walist href="${wa(msg)}" target="_blank" rel="noopener">${L('Send order on WhatsApp','Tuma oda kwa WhatsApp')}</a><button class="btn b-ghost" data-clear>${L('Clear cart','Futa cart')}</button></div>`
  :`<div class="panel"><b>${L('Your cart is empty.','Cart yako iko empty.')}</b><p class="muted" style="margin:4px 0 12px">${L('Add pieces you like, then send them all to Vincent in one WhatsApp message.','Weka fanicha unazopenda, halafu umtumie Vincent zote kwa message moja ya WhatsApp.')}</p><button class="btn b-wal" data-go="shop">${L('Browse furniture','Angalia fanicha')}</button></div>`}</div>`},
@@ -362,7 +363,7 @@ document.addEventListener('click',e=>{
  else if(d.q){const x=S.list.find(i=>i.id===d.q);x.q+=+d.d;S.list=S.list.filter(i=>i.q>0);save('leo_list',S.list);render()}
  else if('clear' in d){S.list=[];save('leo_list',S.list);render()}
  else if(t.id==='lang'){S.lang=S.lang==='sw'?'en':'sw';save('leo_lang',S.lang);render()}
- else if(t.id==='cur'){S.cur=S.cur==='KES'?'USD':'KES';save('leo_cur',S.cur);render();toast('Prices in '+(S.cur==='KES'?'Kenya shillings':'US dollars (approximate)'))}
+ else if(t.dataset.curset){if(S.cur===t.dataset.curset)return;S.cur=t.dataset.curset;save('leo_cur',S.cur);render();toast('Prices in '+(S.cur==='KES'?'Kenya shillings':'US dollars (approximate)'))}
  else if('close' in d)closeModal();
 });
 document.addEventListener('submit',async e=>{
@@ -828,7 +829,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261209090824';let bldAsk=false;
+const BUILD='20261209090932';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
