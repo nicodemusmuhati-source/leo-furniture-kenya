@@ -17,7 +17,7 @@ export async function onRequest({ params, request }) {
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name, image: [image], description: desc, category: cat,
     brand: { '@type': 'Brand', name: 'Leo Furniture' }, url,
-    ...(p.kes ? { offers: { '@type': 'Offer', price: Number(p.kes), priceCurrency: 'KES', availability: 'https://schema.org/MadeToOrder', url, seller: { '@type': 'Organization', name: 'Leo Furniture' } } } : {})
+    ...(p.kes ? { offers: { '@type': 'Offer', price: Number(p.kes), priceCurrency: 'KES', availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', url, seller: { '@type': 'Organization', name: 'Leo Furniture' } } } : {})
   };
   const body = `<nav><a href="/">Leo Furniture</a> › <a href="/#shop">${esc(cat)}</a></nav>
 <h1>${esc(name)}</h1>
