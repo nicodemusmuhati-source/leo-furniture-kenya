@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asante! Thank you | Leo Furniture</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/leo-furniture-icon-v2.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#5b3a22,#2a170b 75%);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff6e8;padding:24px;box-sizing:border-box;text-align:center}
+.box{max-width:460px;display:flex;flex-direction:column;align-items:center;gap:14px}
+img{width:120px;height:120px}
+h1{margin:0;font-size:34px}
+p{margin:0;font-size:17px;line-height:1.5;color:#f3e6d2}
+.btn{display:inline-block;min-height:48px;line-height:48px;padding:0 26px;border-radius:999px;font-weight:700;text-decoration:none;font-size:16px}
+.g{background:#25a35a;color:#fff}.w{background:linear-gradient(180deg,#f2c27a,#e0a54f);color:#2a170b}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+small{color:#d9c3a5}
+</style>
+</head>
+<body>
+<div class="box">
+<img src="/img/lf-wm.png" alt="Leo Furniture logo">
+<h1>Asante! Thank you</h1>
+<p id="msg">Vincent will reply on WhatsApp shortly. If WhatsApp did not open, tap the green button.</p>
+<div class="row">
+<a class="btn g" id="again" href="https://wa.me/254729754199">Open WhatsApp</a>
+<a class="btn w" href="/">Back to the shop</a>
+</div>
+<small>Real Craft. Real Quality. Real Kenyan.</small>
+</div>
+<script>
+// The page the customer lands on after tapping WhatsApp or Call: Google Ads counts a visit here as one enquiry.
+const q=new URLSearchParams(location.search),to=q.get('to');
+if(q.get('via')==='call'){document.getElementById('msg').textContent='Your phone is calling Vincent on 0729 754 199. If it did not start, tap the button.';const a=document.getElementById('again');a.textContent='Call Vincent';a.href='tel:+254729754199'}
+else if(to&&/^https:\/\/wa\.me\/254729754199(\?|$)/.test(to))document.getElementById('again').href=to;
+</script>
+</body>
+</html>
