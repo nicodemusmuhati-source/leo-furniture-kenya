@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="HatiMint Studio">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leo Furniture – Furniture makers in Serem, Nandi County, Kenya</title>
 <meta name="google-site-verification" content="VvA7BfcDBScgMRK5VbqloVJUsAbnrQh786_svSTbeGg">
@@ -381,7 +382,7 @@ const foot=()=>{const soc=SOCIAL.filter(x=>x[1]);return `<footer class="foot"><d
   <div><h3>${L('Follow us','Tufuate')}</h3><div class="fsoc">${soc.map(([n,u,p])=>`<a href="${u}" target="_blank" rel="noopener" aria-label="Leo Furniture on ${n}">${fi(p)}${n}</a>`).join('')}</div>
    <p style="margin:12px 0 0;color:#e8d6bf;font-size:14px">${L('New pieces, behind-the-scenes and finished jobs.','Fanicha mpya, kazi ya workshop na oda zilizokamilika.')}</p></div>
  </div>
- <div class="fbot"><i>Fanicha bora, kazi safi!</i><span>© ${new Date().getFullYear()} Leo Furniture · www.leofurniture.co.ke</span></div>
+ <div class="fbot"><i>Fanicha bora, kazi safi!</i><span>© ${new Date().getFullYear()} Leo Furniture · ${L('Website','Mtandao')} © <a href="https://api.whatsapp.com/send?phone=254702337830&text=${encodeURIComponent('Hello HatiMint Studio, I saw your work on the Leo Furniture website.')}" target="_blank" rel="noopener" style="color:#f2c27a;font-weight:700">HatiMint Studio</a></span></div>
 </div></footer>`};
 function render(){
  app.innerHTML=V[S.view]()+(S.view==='manage'?'':foot());tabs();startRun();setHH();gWire();
@@ -875,7 +876,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261218193530';let bldAsk=false;
+const BUILD='20261218201453';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
