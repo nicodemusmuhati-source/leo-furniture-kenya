@@ -6,7 +6,7 @@
 <title>Leo Furniture – Furniture makers in Serem, Nandi County, Kenya</title>
 <meta name="google-site-verification" content="VvA7BfcDBScgMRK5VbqloVJUsAbnrQh786_svSTbeGg">
 <link rel="canonical" href="https://leofurniture.co.ke/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FurnitureStore","name":"Leo Furniture","slogan":"Real Craft. Real Quality. Real Kenyan.","description":"Handmade furniture from Serem, Nandi County: wall units, kitchen cabinets, tables, executive couches, executive beds and interior design. Delivered across Kenya.","url":"https://leofurniture.co.ke/","logo":"https://leofurniture.co.ke/img/leo-furniture-icon-v2.png","image":"https://leofurniture.co.ke/img/leo-furniture-whatsapp-preview-v7.jpg","telephone":"+254729754199","email":"vincent@leofurniture.co.ke","address":{"@type":"PostalAddress","addressLocality":"Serem","addressRegion":"Nandi County","addressCountry":"KE"},"hasMap":"https://maps.app.goo.gl/avwyMGm1v69J1BB17","areaServed":"KE","founder":{"@type":"Person","name":"Vincent"},"currenciesAccepted":"KES","paymentAccepted":"M-Pesa"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FurnitureStore","name":"Leo Furniture","slogan":"Real Craft. Real Quality. Real Kenyan.","description":"Handmade furniture from Serem, Nandi County: wall units, kitchen cabinets, tables, executive couches, executive beds and interior design. Delivered across Kenya.","url":"https://leofurniture.co.ke/","logo":"https://leofurniture.co.ke/img/leo-furniture-icon-v2.png","image":"https://leofurniture.co.ke/img/leo-furniture-whatsapp-preview-v7.jpg","telephone":"+254729754199","email":"vincent@leofurniture.co.ke","address":{"@type":"PostalAddress","addressLocality":"Serem","addressRegion":"Nandi County","addressCountry":"KE"},"hasMap":"https://maps.app.goo.gl/avwyMGm1v69J1BB17","sameAs":["https://www.facebook.com/share/1JfAkxHRi9/"],"areaServed":"KE","founder":{"@type":"Person","name":"Vincent"},"currenciesAccepted":"KES","paymentAccepted":"M-Pesa"}</script>
 <meta name="description" content="Leo Furniture, Serem, Nandi County: handmade wall units, kitchen cabinets, tables, sofas and beds. Delivered across Kenya. WhatsApp +254 729 754 199.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Leo Furniture">
@@ -122,6 +122,19 @@ button.idea{font:inherit;text-align:left;padding:0;cursor:pointer;color:inherit}
 .detail .pic{border-radius:18px;overflow:hidden;aspect-ratio:1/1;background:var(--wal2);align-self:start}
 .detail .pic svg,.detail .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .top{flex-wrap:wrap;row-gap:8px}
+/* Footer: walnut board with gold rule */
+.foot{margin:40px 0 0;background:#3a2416;color:#fff6e8;border-top:4px solid #c98a3d}
+.foot a{color:#fff6e8;text-decoration:none}.foot a:hover{color:#f2c27a}
+.fgrid{display:grid;gap:26px;padding:30px 0 22px;grid-template-columns:1fr}
+@media(min-width:760px){.fgrid{grid-template-columns:1.3fr 1fr 1fr}}
+.foot h3{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#f2c27a;margin:0 0 12px}
+.fbrand{display:flex;gap:12px;align-items:center}.fbrand b{font-size:20px;letter-spacing:.5px}.fbrand small{display:block;font-size:12px;color:#e8d6bf;letter-spacing:.3px}
+.flist{display:grid;gap:10px;margin:0;padding:0;list-style:none}.flist a{display:flex;align-items:center;gap:10px;min-height:32px}
+.flist svg{flex:none;width:20px;height:20px}
+.fsoc{display:flex;gap:10px;flex-wrap:wrap}.fsoc a{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;border:1px solid #c98a3d88;border-radius:12px;background:#ffffff0d;font-weight:600}
+.fsoc a:hover{background:#c98a3d33}.fsoc svg{width:20px;height:20px;flex:none}
+.fbot{border-top:1px solid #ffffff22;padding:14px 0 18px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;font-size:13px;color:#e8d6bf}
+.fbot i{font-style:normal;color:#f2c27a;font-weight:700}
 /* Top menu: a wooden rail with nail heads at each end (echoes the logo); the active item is a golden plank */
 .topnav{order:3;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:relative;padding:4px 14px;border-radius:12px;background:linear-gradient(180deg,#6b4428,#553520);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -2px 0 #0000002e}
 .topnav::before,.topnav::after{content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f1e6d6,#9b8b78 70%);box-shadow:0 1px 1px #0006}
@@ -341,8 +354,29 @@ contact:()=>`<div class="wrap"><h1 style="font-size:32px">${L('Talk to Vincent',
 };
 
 function go(v,extra){Object.assign(S,{view:v},extra||{});if(v!=='manage'&&location.hash&&!(v==='item'&&location.hash.startsWith('#p=')))history.replaceState(null,'',location.pathname+location.search);render();scrollTo(0,0)}
+
+// Footer on every page. Add the TikTok / Instagram links here when ready; empty ones are hidden.
+const MAP='https://maps.app.goo.gl/avwyMGm1v69J1BB17';
+const SOCIAL=[['Facebook','https://www.facebook.com/share/1JfAkxHRi9/','<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8.5c0-.3.2-.5.5-.5z"/>'],
+ ['TikTok','','<path d="M16.5 3c.4 2.2 1.8 3.7 4 4v3.3a7.6 7.6 0 0 1-4-1.2v6.6A5.8 5.8 0 1 1 10.7 10v3.4a2.5 2.5 0 1 0 2.4 2.5V3z"/>'],
+ ['Instagram','','<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3"/>']];
+const fi=p=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${p}</svg>`;
+const foot=()=>{const soc=SOCIAL.filter(x=>x[1]);return `<footer class="foot"><div class="wrap">
+ <div class="fgrid">
+  <div><div class="fbrand"><img src="/img/leo-furniture-logo-v2.png" width="52" height="52" alt="" loading="lazy"><div><b>LEO FURNITURE</b><small>Real Craft. Real Quality. Real Kenyan.</small></div></div>
+   <p style="margin:14px 0 0;color:#e8d6bf;font-size:14px">${L('Handmade wooden furniture from our workshop in Serem, Nandi County. Delivered across Kenya.','Fanicha za mbao kutoka workshop yetu Serem, Nandi County. Tunadeliver kote Kenya.')}</p></div>
+  <div><h3>${L('Contact Us','Wasiliana Nasi')}</h3><ul class="flist">
+   <li><a href="${wa(W('Habari Vincent, nimeona mtandao wa Leo Furniture, nataka kuuliza kuhusu fanicha.','Hello Vincent, I saw the Leo Furniture website and want to ask about furniture.'))}" target="_blank" rel="noopener">${fi('<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3c.2-.5.2-1 .2-1.3-.1-.1-.3-.2-.5-.3z"/>')}WhatsApp 0729 754 199</a></li>
+   <li><a href="tel:+254729754199">${fi('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')}${L('Call','Piga simu')} 0729 754 199</a></li>
+   <li><a href="mailto:vincent@leofurniture.co.ke">${fi('<path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.2V17h16V7.2l-8 5.3z"/>')}vincent@leofurniture.co.ke</a></li>
+   <li><a href="${MAP}" target="_blank" rel="noopener">${fi('<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>')}${L('Workshop: Serem Town – get directions','Workshop: Serem Town – njia ya kufika')}</a></li></ul></div>
+  <div><h3>${L('Follow us','Tufuate')}</h3><div class="fsoc">${soc.map(([n,u,p])=>`<a href="${u}" target="_blank" rel="noopener" aria-label="Leo Furniture on ${n}">${fi(p)}${n}</a>`).join('')}</div>
+   <p style="margin:12px 0 0;color:#e8d6bf;font-size:14px">${L('New pieces, behind-the-scenes and finished jobs.','Fanicha mpya, kazi ya workshop na oda zilizokamilika.')}</p></div>
+ </div>
+ <div class="fbot"><i>Fanicha bora, kazi safi!</i><span>© ${new Date().getFullYear()} Leo Furniture · www.leofurniture.co.ke</span></div>
+</div></footer>`};
 function render(){
- app.innerHTML=V[S.view]();tabs();startRun();setHH();gWire();
+ app.innerHTML=V[S.view]()+(S.view==='manage'?'':foot());tabs();startRun();setHH();gWire();
  const q=$('#q');if(q)q.oninput=e=>{S.q=e.target.value;S.limit=PAGE;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
 }
 const addList=id=>{const x=S.list.find(i=>i.id===id);x?x.q++:S.list.push({id,q:1});save('leo_list',S.list);toast(L('Added to your cart','Imewekwa kwa cart yako'));tabs()};
@@ -833,7 +867,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261218065102';let bldAsk=false;
+const BUILD='20261218065701';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
