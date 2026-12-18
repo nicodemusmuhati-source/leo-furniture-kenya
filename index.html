@@ -45,7 +45,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .top{position:sticky;top:0;z-index:5;background:var(--wal);color:#fff;display:flex;align-items:center;gap:10px;padding:10px var(--side)}
 :root{--side:calc(max(4vw,14px) + max(0px,(100% - 1100px)/2))}
-@media(min-width:1280px){:root{--side:calc(max(4vw,14px) + max(0px,(100% - min(1440px,92vw))/2))}}
+@media(min-width:900px){:root{--side:calc(max(2vw,14px) + max(0px,(100% - min(1920px,98vw))/2))}}
 .top .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:1}
 .top b{font-weight:800;font-size:19px;letter-spacing:-.3px}
 .top small{display:block;font-size:12px;opacity:.9;color:#f2c27a;font-weight:600;letter-spacing:.1px}
@@ -65,7 +65,7 @@ button{cursor:pointer}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 15px;min-height:44px}
 .chip.on{background:var(--wal);color:#fff;border-color:var(--wal)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}@media(min-width:1280px){.wrap{max-width:min(1440px,92vw)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}@media(min-width:900px){.wrap{max-width:min(1920px,98vw);padding-left:max(2vw,14px);padding-right:max(2vw,14px)}}@media(min-width:1500px){.grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}}
 @media(min-width:1200px){.pop{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(min-width:760px) and (max-width:1199px){.pop>:nth-child(n+7){display:none}}
 @media(min-width:760px){.pop{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:759px){.pop>:nth-child(n+5){display:none}.pop{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.pop{grid-template-columns:1fr}}
@@ -867,7 +867,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261218070100';let bldAsk=false;
+const BUILD='20261218120635';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
