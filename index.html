@@ -6,15 +6,15 @@
 <title>Leo Furniture – Furniture makers in Serem, Nandi County, Kenya</title>
 <meta name="google-site-verification" content="VvA7BfcDBScgMRK5VbqloVJUsAbnrQh786_svSTbeGg">
 <link rel="canonical" href="https://leofurniture.co.ke/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FurnitureStore","name":"Leo Furniture","slogan":"Real Craft. Real Quality. Real Kenyan.","description":"Handmade furniture from Serem, Nandi County: wall units, kitchen cabinets, tables, executive couches, executive beds and interior design. Delivered across Kenya.","url":"https://leofurniture.co.ke/","logo":"https://leofurniture.co.ke/img/leo-furniture-icon-v2.png","image":"https://leofurniture.co.ke/img/leo-furniture-whatsapp-preview-v7.jpg","telephone":"+254729754199","email":"vincent@leofurniture.co.ke","address":{"@type":"PostalAddress","addressLocality":"Serem","addressRegion":"Nandi County","addressCountry":"KE"},"hasMap":"https://maps.app.goo.gl/avwyMGm1v69J1BB17","sameAs":["https://www.facebook.com/share/1JfAkxHRi9/"],"areaServed":"KE","founder":{"@type":"Person","name":"Vincent"},"currenciesAccepted":"KES","paymentAccepted":"M-Pesa"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FurnitureStore","name":"Leo Furniture","slogan":"Real Craft. Real Quality. Real Kenyan.","description":"Handmade furniture from Serem, Nandi County: wall units, kitchen cabinets, tables, executive couches, executive beds and interior design. Delivered across Kenya.","url":"https://leofurniture.co.ke/","logo":"https://leofurniture.co.ke/img/leo-furniture-icon-v2.png","image":"https://leofurniture.co.ke/img/leo-furniture-preview-v8.jpg","telephone":"+254729754199","email":"vincent@leofurniture.co.ke","address":{"@type":"PostalAddress","addressLocality":"Serem","addressRegion":"Nandi County","addressCountry":"KE"},"hasMap":"https://maps.app.goo.gl/avwyMGm1v69J1BB17","sameAs":["https://www.facebook.com/share/1JfAkxHRi9/"],"areaServed":"KE","founder":{"@type":"Person","name":"Vincent"},"currenciesAccepted":"KES","paymentAccepted":"M-Pesa"}</script>
 <meta name="description" content="Leo Furniture, Serem, Nandi County: handmade wall units, kitchen cabinets, tables, sofas and beds. Delivered across Kenya. WhatsApp +254 729 754 199.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Leo Furniture">
 <meta property="og:url" content="https://leofurniture.co.ke/">
 <meta property="og:title" content="Leo Furniture · Real Craft. Real Quality. Real Kenyan.">
 <meta property="og:description" content="Wall units, kitchen cabinets, tables, executive couches and interior design. Delivered across Kenya. Order on WhatsApp +254 729 754 199.">
-<meta property="og:image" content="https://leofurniture.co.ke/img/leo-furniture-whatsapp-preview-v7.jpg">
-<meta property="og:image:secure_url" content="https://leofurniture.co.ke/img/leo-furniture-whatsapp-preview-v7.jpg">
+<meta property="og:image" content="https://leofurniture.co.ke/img/leo-furniture-preview-v8.jpg">
+<meta property="og:image:secure_url" content="https://leofurniture.co.ke/img/leo-furniture-preview-v8.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -867,7 +867,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261218065701';let bldAsk=false;
+const BUILD='20261218070100';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
