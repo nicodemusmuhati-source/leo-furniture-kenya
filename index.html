@@ -125,7 +125,7 @@ button.idea{font:inherit;text-align:left;padding:0;cursor:pointer;color:inherit}
 .top{flex-wrap:wrap;row-gap:8px}
 /* Footer: walnut board with gold rule */
 /* Keep the footer at the bottom of the screen even on short pages */
-body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;box-sizing:border-box}body{padding-bottom:0!important}.foot{padding-bottom:calc(66px + env(safe-area-inset-bottom))}#app>:last-child:not(.foot){margin-bottom:96px}#app{flex:1 0 auto;display:flex;flex-direction:column}#app>*{flex:none}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;box-sizing:border-box}body{padding-bottom:0!important}.foot{padding-bottom:calc(66px + env(safe-area-inset-bottom))}#app>:last-child:not(.foot){margin-bottom:96px}#app{flex:1 0 auto;display:flex;flex-direction:column}#app>*{flex:none;width:100%;min-width:0;box-sizing:border-box}
 .foot{margin:auto 0 0;background:#3a2416;color:#fff6e8;border-top:4px solid #c98a3d}
 .foot a{color:#fff6e8;text-decoration:none}.foot a:hover{color:#f2c27a}
 .fgrid{display:grid;gap:26px;padding:30px 0 22px;grid-template-columns:1fr}
@@ -876,7 +876,7 @@ const bdReview=(items,out)=>new Promise(done=>{const panel=$('#mbody');panel.sty
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-bdsave style="flex:1">Save ticked photos</button><button class="btn b-ghost" data-bdcancel style="flex:1">Cancel</button></div>`);
  const mb=$('#modal'),fin=v=>{mb.removeEventListener('click',h);panel.style.maxWidth='';closeModal();done(v)},h=e=>{if(e.target.id==='modal'||e.target.closest('[data-bdcancel]'))fin(null);else if(e.target.closest('[data-bdsave]')){const v=[...mb.querySelectorAll('[data-bdkeep]')].map(x=>x.checked);fin(v.some(Boolean)?v:null)}};mb.addEventListener('click',h)});
 // If the website was updated while this page stayed open, offer a reload (old pages miss new buttons and fixes).
-const BUILD='20261218220009';let bldAsk=false;
+const BUILD='20261219144042';let bldAsk=false;
 const checkBuild=async()=>{if(bldAsk)return;try{const t=await (await fetch('/?b='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){bldAsk=true;const d=document.createElement('div');d.innerHTML='<button class="btn" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;box-shadow:0 6px 20px #0008">The website was updated. Tap to reload ↻</button>';d.firstChild.onclick=()=>location.reload();document.body.appendChild(d.firstChild)}}catch(x){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBuild()});setInterval(checkBuild,5*60e3);
 const bdWhy=x=>{const m=String(x&&x.message||x);return m==='nocut'?'Background removal is not switched on in Cloudflare yet (Images → Transformations).':m==='empty'?'The furniture could not be found in a photo.':m==='cut'?'Cloudflare could not cut out the photo. Try again in a minute.':errMsg(x)};
